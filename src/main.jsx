@@ -85,6 +85,7 @@ function Converter({unitSystem,setUnitSystem,onOpen}) {
   const n=Math.max(0,Number(qty)||0)
   const us=convertedValue(m,n,'US'), metric=convertedValue(m,n,'Metric')
   return <section className="convert-page mockup-page">
+    <header className="desktop-convert-hero"><p className="eyebrow">Scripture Measure</p><h1>Ancient measures,<br/>made understandable.</h1><p>Convert biblical measurements while preserving the context and uncertainty behind them.</p></header>
     <header className="mockup-heading">
       <h1>Measurement Converter</h1>
       <p>Convert biblical measurements to modern equivalents, with historical context.</p>
