@@ -50,7 +50,7 @@ for(const measure of measures){
 for(const [reference,items] of Object.entries(explicit)){
   const key=normalize(reference)
   const row=generated.get(key)||{reference,items:[]}
-  row.items=[...items,...row.items.filter(item=>!items.some(x=>x.measureId===item.measureId))]
+  row.items=[...items]
   generated.set(key,row)
 }
 
