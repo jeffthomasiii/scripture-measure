@@ -179,30 +179,51 @@ function Saved({saved,onOpen,onSave}) {
  return <section><header className="compact-page-title"><p className="eyebrow">Your library</p><div className="title-with-action"><div><h1>Saved</h1><p>{items.length ? `${items.length} saved measure${items.length===1?'':'s'}` : 'Your saved measures appear here.'}</p></div><ViewToggle view={layout} setView={setLayout}/></div></header>{items.length?<div className={'measure-grid '+layout}>{items.map(m=><MeasureCard key={m.id} m={m} onOpen={onOpen} onSave={onSave} saved/>)}</div>:<div className="empty compact"><Bookmark size={26}/><h2>Nothing saved yet</h2><p>Bookmark a measure to keep it here.</p></div>}</section>
 }
 function Settings({unitSystem,setUnitSystem,translation,setTranslation}) {
- const [dark,setDark]=useStored('sm.dark','off')
+ const [appearance,setAppearance]=useStored('sm.appearance','light')
  const translations={
-  BSB:{name:'Berean Standard Bible',note:'A modern, readable translation that balances word-for-word and thought-for-thought translation. It is the default in Scripture Measure.'},
-  WEB:{name:'World English Bible',note:'A modern public-domain translation with a relatively literal approach, useful for comparison and measurement study.'},
-  KJV:{name:'King James Version',note:'The historic 1611 English Bible tradition, preserving older biblical measurement vocabulary such as furlong and firkin.'},
+  BSB:{name:'Berean Standard Bible',note:'Modern and readable, balancing formal and dynamic translation. It is the default in Scripture Measure.'},
+  WEB:{name:'World English Bible',note:'A modern public-domain translation with a relatively literal approach, useful for close comparison.'},
+  KJV:{name:'King James Version',note:'The historic English Bible tradition, preserving older measurement words such as furlong and firkin.'},
   ASV:{name:'American Standard Version',note:'A highly literal 1901 translation with older English, useful as a close-reference translation.'},
  }
  const selected=translations[translation]
- useEffect(()=>document.documentElement.dataset.theme=dark==='on'?'dark':'light',[dark])
- return <section className="settings-page"><header className="compact-page-title"><p className="eyebrow">Preferences & information</p><h1>More</h1></header>
- <div className="settings-list">
-  <div className="settings-section"><h2>Display</h2>
-   <div className="setting-row"><div><strong>Measurement system</strong><span>Choose the modern units shown first.</span></div><div className="inline-toggle"><button className={unitSystem==='US'?'active':''} onClick={()=>setUnitSystem('US')}>U.S.</button><button className={unitSystem==='Metric'?'active':''} onClick={()=>setUnitSystem('Metric')}>Metric</button></div></div>
-   <div className="setting-row"><div className="setting-icon"><Moon size={19}/><div><strong>Dark mode</strong><span>Use a darker interface.</span></div></div><button className={'theme-switch '+(dark==='on'?'on':'')} onClick={()=>setDark(dark==='on'?'off':'on')} aria-label="Toggle dark mode" aria-pressed={dark==='on'}><span/></button></div>
-  </div>
-  <div className="settings-section"><h2>Scripture</h2>
-   <div className="translation-setting"><div><strong>Preferred translation</strong><span>Used when Scripture text is displayed.</span></div><select value={translation} onChange={e=>setTranslation(e.target.value)}>{Object.entries(translations).map(([abbr,item])=><option key={abbr} value={abbr}>{abbr} — {item.name}</option>)}</select><div className="translation-description"><strong>{selected.name} ({translation})</strong><p>{selected.note}</p></div></div>
-   <p className="settings-explainer">These translations can be distributed with Scripture Measure without a commercial Bible-text license. Additional translations may be added when licensing permits.</p>
-  </div>
-  <div className="settings-section"><h2>About</h2>
-   <button className="link-row"><div className="setting-icon"><Info size={19}/><div><strong>About Scripture Measure</strong><span>How conversions, uncertainty, and original-language concepts are handled.</span></div></div><ChevronRight size={18}/></button>
-   <a className="link-row" href="https://justathoughtblog.org/" target="_blank" rel="noreferrer"><div className="setting-icon"><ExternalLink size={19}/><div><strong>Just a Thought</strong><span>Return to Just a Thought resources.</span></div></div><ChevronRight size={18}/></a>
-  </div>
- </div></section>
+ useEffect(()=>{
+   const media=window.matchMedia('(prefers-color-scheme: dark)')
+   const apply=()=>document.documentElement.dataset.theme=(appearance==='system'?(media.matches?'dark':'light'):appearance)
+   apply()
+   media.addEventListener?.('change',apply)
+   return ()=>media.removeEventListener?.('change',apply)
+ },[appearance])
+ return <section className="settings-page mockup-settings">
+   <header className="mockup-heading"><h1>Settings</h1></header>
+
+   <section className="settings-block">
+     <label className="settings-label">Default Display Units</label>
+     <div className="settings-radio-list">
+       <button className={unitSystem==='US'?'active':''} onClick={()=>setUnitSystem('US')}><Circle size={15} fill={unitSystem==='US'?'currentColor':'none'}/> US Imperial (ft, in, lb)</button>
+       <button className={unitSystem==='Metric'?'active':''} onClick={()=>setUnitSystem('Metric')}><Circle size={15} fill={unitSystem==='Metric'?'currentColor':'none'}/> Metric (m, cm, kg)</button>
+     </div>
+   </section>
+
+   <section className="settings-block">
+     <label className="settings-label">Bible Translation</label>
+     <select className="settings-select" value={translation} onChange={e=>setTranslation(e.target.value)}>{Object.entries(translations).map(([abbr,item])=><option key={abbr} value={abbr}>{abbr} ({item.name})</option>)}</select>
+     <div className="translation-description"><strong>{selected.name}</strong><p>{selected.note}</p></div>
+     <p className="settings-explainer">These translations can be distributed with Scripture Measure without a commercial Bible-text license. Additional translations may be added when licensing permits.</p>
+   </section>
+
+   <section className="settings-block">
+     <label className="settings-label">Appearance</label>
+     <div className="appearance-options">{[['light','Light'],['dark','Dark'],['system','System']].map(([value,label])=><button key={value} className={appearance===value?'active':''} onClick={()=>setAppearance(value)}><Circle size={15} fill={appearance===value?'currentColor':'none'}/>{label}</button>)}</div>
+   </section>
+
+   <section className="settings-block about-settings">
+     <label className="settings-label">About</label>
+     <button className="settings-link"><span><strong>Methodology</strong><small>How conversions, uncertainty, and original-language concepts are handled.</small></span><ChevronRight size={17}/></button>
+     <a className="settings-link" href="https://justathoughtblog.org/" target="_blank" rel="noreferrer"><span><strong>Just a Thought</strong><small>Return to Just a Thought resources.</small></span><ExternalLink size={16}/></a>
+     <div className="settings-link static"><span><strong>Version</strong><small>0.1.0 · PWA proof of concept</small></span></div>
+   </section>
+ </section>
 }
 function App(){
  const [view,setView]=useState('converter'),[detail,setDetail]=useState(null)
@@ -218,5 +239,9 @@ createRoot(document.getElementById('root')).render(<App/>)
 
 
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'))
+  if (import.meta.env.PROD) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'))
+  } else {
+    navigator.serviceWorker.getRegistrations().then(registrations=>registrations.forEach(registration=>registration.unregister()))
+  }
 }
