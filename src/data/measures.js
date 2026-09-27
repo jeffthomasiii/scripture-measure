@@ -6,7 +6,7 @@ export const treatmentLabels = {
   disputed: 'Disputed',
 }
 
-export const measures = [
+const rawMeasures = [
   {id:'length.finger',name:'Finger',pronunciation:'FING-ger',category:'Length',term:'אֶצְבַּע',transliteration:'ʾetsbaʿ',treatment:'approximate',imperial:'≈ 0.73 in',metric:'≈ 1.85 cm',value:0.0185,base:'m',summary:'A finger-width used as a small measure of thickness.',references:['Jeremiah 52:21']},
   {id:'length.handbreadth',name:'Handbreadth',pronunciation:'HAND-bredth',category:'Length',term:'טֹפַח',transliteration:'ṭōphaḥ',treatment:'approximate',imperial:'≈ 3 in',metric:'≈ 7.5 cm',value:0.075,base:'m',summary:'The breadth of a hand; approximately one-sixth of a standard cubit.',references:['Exodus 25:25','Exodus 37:12','Ezekiel 40:5','Ezekiel 40:43','Ezekiel 43:13']},
   {id:'length.span',name:'Span',pronunciation:'SPAN',category:'Length',term:'זֶרֶת',transliteration:'zereth',treatment:'approximate',imperial:'≈ 9 in',metric:'≈ 22.9 cm',value:0.229,base:'m',summary:'The spread of the hand, commonly reconstructed as about half a cubit.',references:['Exodus 28:16','Exodus 39:9','1 Samuel 17:4','Isaiah 40:12','Ezekiel 43:13']},
@@ -49,4 +49,66 @@ export const measures = [
   {id:'area.yoke',name:'Yoke of Land',pronunciation:'YOHK',category:'Area',term:'צֶמֶד',transliteration:'tsemed',treatment:'range',imperial:'≈ 0.5–1 acre',metric:'≈ 0.2–0.4 ha',min:0.5,max:1,base:'acre',summary:'An agrarian area associated with what a yoke/team could work; not identical to the modern statutory acre.',references:['Isaiah 5:10']},
 ]
 
+const metadata = {
+  'length.finger': {caveat:'Fingerbreadth values are reconstructed from ancient proportional systems rather than a surviving universal standard.', relationships:['≈ 1/24 cubit']},
+  'length.handbreadth': {relationships:['≈ 1/6 standard cubit'], caveat:'The handbreadth is historically reconstructed and can vary with the cubit standard being assumed.'},
+  'length.span': {relationships:['≈ 1/2 standard cubit'], caveat:'A span is anthropometric, so the modern value is a conventional reconstruction rather than an exact bodily measurement.'},
+  'length.cubit.standard': {relationships:['≈ 6 handbreadths','≈ 2 spans','≈ 24 fingers'], caveat:'No single cubit length governed every biblical period and setting. Scripture Measure uses about 18 inches as a practical standard-cubit reconstruction.'},
+  'length.cubit.long': {relationships:['1 long cubit = 1 standard cubit + 1 handbreadth'], caveat:'The relationship is stated in Ezekiel; the modern length still depends on the reconstructed standard cubit and handbreadth.'},
+  'length.gomed': {caveat:'The Hebrew term occurs only in Judges 3:16. Lexical evidence suggests a short cubit or forearm-related measure, but no single modern value is secure.'},
+  'length.reed.ezekiel': {relationships:['1 reed = 6 long cubits'], caveat:'The six-long-cubit relationship is explicit in Ezekiel; the modern equivalent inherits uncertainty from the reconstructed cubit length.'},
+  'length.fathom': {caveat:'Ancient fathom-like measures were based on an arm span and were not identical in every culture. About 6 feet is a practical reconstruction.'},
+  'distance.stadion': {relationships:['≈ 1/8 Roman mile'], caveat:'The stadion varied historically. Scripture Measure uses about 185 meters, a common New Testament-era working value.'},
+  'distance.roman-mile': {relationships:['≈ 8 stadia'], caveat:'The Roman mile was based on one thousand double paces and differs from the modern statute mile.'},
+  'distance.sabbath-journey': {relationships:['traditionally ≈ 2,000 cubits'], caveat:'This is a customary travel limit rather than a biblical unit defined by an exact modern distance.'},
+  'distance.day-journey': {caveat:'A day’s travel depends on terrain, mode of travel, party size, baggage, weather, and purpose. The app therefore preserves a range.'},
+  'dry.cab': {caveat:'Published references differ on both the cab’s relationship to the ephah and its absolute volume, so Scripture Measure preserves a range.'},
+  'dry.omer': {relationships:['1 omer = 1/10 ephah'], caveat:'The one-tenth relationship is explicit in Exodus 16:36. The liter value depends on the reconstructed ephah.'},
+  'dry.seah': {relationships:['traditionally ≈ 1/3 ephah'], caveat:'The proportional relationship is traditional and the modern volume remains reconstruction-dependent.'},
+  'dry.ephah': {relationships:['1 ephah = 10 omers','1 ephah = 1/10 homer'], caveat:'Ancient capacity reconstructions differ significantly. Scripture more securely establishes proportional relationships than exact liters.'},
+  'dry.lethech': {relationships:['traditionally ≈ 1/2 homer'], caveat:'The half-homer relationship is traditional but not secure enough to present as a defined biblical equality.'},
+  'dry.homer': {relationships:['1 homer = 10 ephahs'], caveat:'The ten-ephah relationship is biblically grounded; the absolute modern volume remains reconstruction-dependent.'},
+  'dry.cor': {relationships:['closely corresponds to homer'], caveat:'The cor/kor is commonly treated as equivalent or very close to the homer, but absolute modern volume remains reconstruction-dependent.'},
+  'dry.choinix': {caveat:'The choinix varied in the ancient world. A value around one liter is useful for understanding Revelation 6:6 without implying exact precision.'},
+  'dry.modius': {caveat:'The Roman modius varied somewhat by period and reconstruction; the displayed value is approximate.'},
+  'liquid.log': {relationships:['traditionally 1/12 hin','traditionally 1/72 bath'], caveat:'The traditional ratios are useful, but the absolute modern volume depends on the bath/hin reconstruction.'},
+  'liquid.hin': {relationships:['traditionally 1/6 bath'], caveat:'Published reconstructions vary, so Scripture Measure presents a range instead of a single exact volume.'},
+  'liquid.bath': {relationships:['1 bath = 1 ephah in capacity','1 bath = 1/10 homer'], caveat:'Ezekiel establishes the bath/ephah proportional relationship more securely than any modern liter value.'},
+  'liquid.metretes': {caveat:'The metretes was a historical capacity measure with variation in surviving estimates, so Scripture Measure presents a range.'},
+  'weight.gerah': {relationships:['20 gerahs = 1 shekel'], caveat:'The biblical relationship is explicit; the gram value inherits uncertainty from reconstructed shekel standards.'},
+  'weight.beka': {relationships:['1 beka = 1/2 shekel','1 beka = 10 gerahs'], caveat:'The half-shekel relationship is explicit, while the modern gram value depends on the reconstructed shekel standard.'},
+  'weight.pim': {relationships:['≈ 2/3 shekel'], caveat:'Archaeological weights support a value near two-thirds of a shekel, but ancient standards were not perfectly uniform.'},
+  'weight.shekel': {relationships:['1 shekel = 20 gerahs'], caveat:'Biblical shekel standards varied by period and context. About 11.4 grams is a practical working value, not a universal constant.'},
+  'weight.mina': {caveat:'Mina/maneh standards differ by period and culture. The Old Testament maneh and New Testament mina should not be collapsed into one exact physical standard.'},
+  'weight.talent': {relationships:['commonly ≈ 60 minas'], caveat:'Talent standards varied significantly. About 34 kilograms is a useful working value rather than a universal biblical constant.'},
+  'weight.litra': {caveat:'Roman pound standards varied modestly, so Scripture Measure preserves a range.'},
+  'context.bowshot': {caveat:'Bow type, arrow, archer, and shooting method all affect range; assigning one distance would create false precision.'},
+  'context.stones-throw': {caveat:'This is an informal human-scale expression, not a standardized unit.'},
+  'context.pace': {caveat:'A human pace varies by person and context; the biblical text does not establish a standardized pace length.'},
+  'area.yoke': {caveat:'A yoke of land describes agricultural work capacity. Soil, terrain, animals, and farming practice affect the area, so it should not be equated exactly with a modern acre.'},
+}
+
+const typeByCategory = {
+  Length:'length',
+  Distance:'distance',
+  'Dry Capacity':'volume',
+  'Liquid Capacity':'volume',
+  Weight:'mass',
+  Contextual:'contextual',
+  Area:'area',
+}
+
+export const measures = rawMeasures.map(measure=>({
+  scope:'biblical',
+  status:'active',
+  schemaVersion:1,
+  measurementType:typeByCategory[measure.category],
+  aliases:measure.aliases||[],
+  relationships:[],
+  caveat:'',
+  ...measure,
+  ...(metadata[measure.id]||{}),
+}))
+
+export const measureById = Object.fromEntries(measures.map(measure=>[measure.id,measure]))
 export const categories = ['All', ...new Set(measures.map(m => m.category))]
