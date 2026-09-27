@@ -123,3 +123,6 @@
   .title-with-action p{font-size:12px}
   .settings-explainer{font-size:12px}
 }
+
+/* Scripture Measure avoids pill-style controls; status labels stay compact and squared. */
+.badge{border-radius:4px}
