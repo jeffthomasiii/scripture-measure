@@ -175,9 +175,16 @@ function Scripture({translation}) {
  </section>
 }
 function Saved({saved,onOpen,onSave}) {
- const [layout,setLayout]=useStored('sm.savedLayout','list')
+ const [tab,setTab]=useState('favorites'),[layout,setLayout]=useStored('sm.savedLayout','list')
  const items=measures.filter(m=>saved.includes(m.id))
- return <section><header className="compact-page-title"><p className="eyebrow">Your library</p><div className="title-with-action"><div><h1>Saved</h1><p>{items.length ? `${items.length} saved measure${items.length===1?'':'s'}` : 'Your saved measures appear here.'}</p></div><ViewToggle view={layout} setView={setLayout}/></div></header>{items.length?<div className={'measure-grid '+layout}>{items.map(m=><MeasureCard key={m.id} m={m} onOpen={onOpen} onSave={onSave} saved/>)}</div>:<div className="empty compact"><Bookmark size={26}/><h2>Nothing saved yet</h2><p>Bookmark a measure to keep it here.</p></div>}</section>
+ return <section className="mockup-page saved-page">
+   <header className="mockup-heading with-action"><div><h1>Saved Items</h1><p>Keep useful measurements close at hand.</p></div><ViewToggle view={layout} setView={setLayout}/></header>
+   <div className="saved-tabs"><button className={tab==='favorites'?'active':''} onClick={()=>setTab('favorites')}>Favorites</button><button className={tab==='history'?'active':''} onClick={()=>setTab('history')}>History</button></div>
+   {tab==='favorites' ? (items.length
+     ? <div className={'saved-list '+layout}>{items.map(m=><article className="saved-row" key={m.id} onClick={()=>onOpen(m)}><MeasureGlyph m={m}/><div><strong>{m.name}</strong><span>{m.category}</span></div><div className="saved-value"><strong>{m.imperial}</strong><span>{m.metric}</span></div><button onClick={e=>{e.stopPropagation();onSave(m.id)}} aria-label="Remove saved item"><Bookmark size={17} fill="currentColor"/></button><ChevronRight size={16}/></article>)}</div>
+     : <div className="empty compact"><Bookmark size={26}/><h2>Nothing saved yet</h2><p>Bookmark a measure to keep it here.</p></div>)
+     : <div className="empty compact"><List size={26}/><h2>No recent history</h2><p>Recently viewed measurements will appear here.</p></div>}
+ </section>
 }
 function Settings({unitSystem,setUnitSystem,translation,setTranslation}) {
  const [appearance,setAppearance]=useStored('sm.appearance','light')
