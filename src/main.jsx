@@ -1,7 +1,7 @@
 import React, {useEffect, useMemo, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {measures, categories, treatmentLabels} from './data/measures'
-import {ArrowLeftRight, BookOpen, Bookmark, MoreHorizontal, Ruler, Route, Wheat, Droplets, Weight, ScanLine, SquareDashed, Grid2X2, List, Search, Moon, ExternalLink, Info, ChevronRight, Star} from 'lucide-react'
+import {ArrowLeftRight, BookOpen, Bookmark, MoreHorizontal, Ruler, Route, Wheat, Droplets, Weight, ScanLine, SquareDashed, Grid2X2, List, Search, Moon, ExternalLink, Info, ChevronRight, HelpCircle, Calculator, Circle} from 'lucide-react'
 import './styles.css'
 
 const nav = [
@@ -35,6 +35,29 @@ function ViewToggle({view,setView}) {
   </div>
 }
 
+
+function MeasureGlyph({m,size=22}) {
+  const Icon=categoryIcons[m.category] || Ruler
+  return <span className="measure-glyph"><Icon size={size}/></span>
+}
+
+function convertedValue(m,n,system) {
+  if(m.treatment==='contextual'||m.treatment==='disputed') return system==='US'?m.imperial:m.metric
+  if(m.min!=null&&m.max!=null) {
+    if(m.base==='m') return system==='US'? `≈ ${(m.min*n/1609.344).toFixed(1)}–${(m.max*n/1609.344).toFixed(1)} mi` : `≈ ${(m.min*n/1000).toFixed(1)}–${(m.max*n/1000).toFixed(1)} km`
+    if(m.base==='L') return system==='US'? `≈ ${(m.min*n*1.05669).toFixed(1)}–${(m.max*n*1.05669).toFixed(1)} qt` : `≈ ${(m.min*n).toFixed(1)}–${(m.max*n).toFixed(1)} L`
+    if(m.base==='g') return system==='US'? `≈ ${(m.min*n/28.3495).toFixed(1)}–${(m.max*n/28.3495).toFixed(1)} oz` : `≈ ${(m.min*n).toFixed(0)}–${(m.max*n).toFixed(0)} g`
+    if(m.base==='acre') return system==='US'? `≈ ${(m.min*n).toFixed(1)}–${(m.max*n).toFixed(1)} acres` : `≈ ${(m.min*n*0.404686).toFixed(1)}–${(m.max*n*0.404686).toFixed(1)} ha`
+  }
+  if(m.value==null) return system==='US'?m.imperial:m.metric
+  if(m.base==='m') return system==='US'
+    ? (m.value*n<0.3048?`≈ ${(m.value*n*39.3701).toFixed(1)} in`:`≈ ${(m.value*n*3.28084).toFixed(1)} ft`)
+    : (m.value*n<1?`≈ ${(m.value*n*100).toFixed(1)} cm`:`≈ ${(m.value*n).toFixed(2)} m`)
+  if(m.base==='L') return system==='US'?`≈ ${(m.value*n*1.05669).toFixed(1)} qt`:`≈ ${(m.value*n).toFixed(1)} L`
+  if(m.base==='g') return system==='US'?`≈ ${(m.value*n/28.3495).toFixed(2)} oz`:`≈ ${(m.value*n).toFixed(1)} g`
+  return system==='US'?m.imperial:m.metric
+}
+
 function useStored(key, initial) {
   const [value,setValue]=useState(()=>localStorage.getItem(key) ?? initial)
   useEffect(()=>localStorage.setItem(key,value),[key,value])
@@ -57,56 +80,98 @@ function MeasureCard({m,onOpen,onSave,saved}) {
 
 function Converter({unitSystem,setUnitSystem,onOpen}) {
   const [id,setId]=useState('length.cubit.standard')
-  const [qty,setQty]=useState('1')
+  const [qty,setQty]=useState('6')
   const m=measures.find(x=>x.id===id)
   const n=Math.max(0,Number(qty)||0)
-  const result=()=>{
-    if(m.treatment==='contextual'||m.treatment==='disputed') return unitSystem==='US'?m.imperial:m.metric
-    if(m.min!=null&&m.max!=null) {
-      if(m.base==='m') return unitSystem==='US'? `≈ ${(m.min*n/1609.344).toFixed(1)}–${(m.max*n/1609.344).toFixed(1)} mi` : `≈ ${(m.min*n/1000).toFixed(1)}–${(m.max*n/1000).toFixed(1)} km`
-      if(m.base==='L') return unitSystem==='US'? `≈ ${(m.min*n*1.05669).toFixed(1)}–${(m.max*n*1.05669).toFixed(1)} qt` : `≈ ${(m.min*n).toFixed(1)}–${(m.max*n).toFixed(1)} L`
-      if(m.base==='g') return unitSystem==='US'? `≈ ${(m.min*n/28.3495).toFixed(1)}–${(m.max*n/28.3495).toFixed(1)} oz` : `≈ ${(m.min*n).toFixed(0)}–${(m.max*n).toFixed(0)} g`
-      if(m.base==='acre') return unitSystem==='US'? `≈ ${(m.min*n).toFixed(1)}–${(m.max*n).toFixed(1)} acres` : `≈ ${(m.min*n*0.404686).toFixed(1)}–${(m.max*n*0.404686).toFixed(1)} ha`
-    }
-    if(m.value==null) return unitSystem==='US'?m.imperial:m.metric
-    if(m.base==='m') return unitSystem==='US' ? (m.value*n<0.3048?`≈ ${(m.value*n*39.3701).toFixed(1)} in`:`≈ ${(m.value*n*3.28084).toFixed(1)} ft`) : (m.value*n<1?`≈ ${(m.value*n*100).toFixed(1)} cm`:`≈ ${(m.value*n).toFixed(2)} m`)
-    if(m.base==='L') return unitSystem==='US'?`≈ ${(m.value*n*1.05669).toFixed(1)} qt`:`≈ ${(m.value*n).toFixed(1)} L`
-    if(m.base==='g') return unitSystem==='US'?`≈ ${(m.value*n/28.3495).toFixed(2)} oz`:`≈ ${(m.value*n).toFixed(1)} g`
-    return unitSystem==='US'?m.imperial:m.metric
-  }
-  return <section className="convert-page">
-    <header className="compact-page-title convert-hero"><p className="eyebrow">Scripture Measure</p><h1>Ancient measures,<br/>made understandable.</h1><p>Convert biblical measurements while preserving the context and uncertainty behind them.</p></header>
-    <div className="converter-grid">
-      <div className="panel converter-panel">
-        <div className="converter-top"><label className="amount-field">Amount<input inputMode="decimal" value={qty} onChange={e=>setQty(e.target.value)}/></label><label className="measure-field">Biblical measure<select value={id} onChange={e=>setId(e.target.value)}>{measures.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label></div>
-        <div className="result"><div className="result-heading"><span>{qty||0} {m.name}</span><Badge type={m.treatment}/></div><strong>{result()}</strong><small>{m.summary}</small></div>
-        <div className="converter-actions"><div className="unit-switch"><button className={unitSystem==='US'?'active':''} onClick={()=>setUnitSystem('US')}>U.S.</button><button className={unitSystem==='Metric'?'active':''} onClick={()=>setUnitSystem('Metric')}>Metric</button></div><button className="text-button" onClick={()=>onOpen(m)}>Details <ChevronRight size={16}/></button></div>
+  const us=convertedValue(m,n,'US'), metric=convertedValue(m,n,'Metric')
+  return <section className="convert-page mockup-page">
+    <header className="mockup-heading">
+      <h1>Measurement Converter</h1>
+      <p>Convert biblical measurements to modern equivalents, with historical context.</p>
+    </header>
+
+    <div className="converter-card">
+      <div className="converter-fields">
+        <label>Amount<input inputMode="decimal" value={qty} onChange={e=>setQty(e.target.value)}/></label>
+        <label>Biblical Unit<select value={id} onChange={e=>setId(e.target.value)}>{measures.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
       </div>
-      <div className="panel featured"><Placeholder name={m.name}/><p className="eyebrow">{m.category}</p><h2>{m.name}</h2><p>{m.summary}</p><div className="term">{m.term} <em>{m.transliteration}</em></div></div>
+
+      <div className="display-pref">
+        <span>Display Results In</span>
+        <div className="radio-row">
+          <button className={unitSystem==='US'?'active':''} onClick={()=>setUnitSystem('US')}><Circle size={15} fill={unitSystem==='US'?'currentColor':'none'}/> US Imperial (ft, in, lb)</button>
+          <button className={unitSystem==='Metric'?'active':''} onClick={()=>setUnitSystem('Metric')}><Circle size={15} fill={unitSystem==='Metric'?'currentColor':'none'}/> Metric (m, cm, kg)</button>
+        </div>
+      </div>
+
+      <div className="dual-result">
+        <div><span>US Imperial</span><strong>{us.replace(/^≈\s*/, '')}</strong></div>
+        <div><span>Metric</span><strong>{metric.replace(/^≈\s*/, '')}</strong></div>
+      </div>
+      <div className="result-notes"><Badge type={m.treatment}/><button className="why-approx"><HelpCircle size={15}/> Why approximate?</button></div>
     </div>
+
+    <button className="converter-feature" onClick={()=>onOpen(m)}>
+      <div className="feature-visual"><MeasureGlyph m={m} size={40}/></div>
+      <div><h2>{m.name}</h2><p>{m.summary}</p><small>{m.imperial} · {m.metric}</small></div>
+      <ChevronRight size={18}/>
+    </button>
   </section>
 }
 function Measures({onOpen,saved,onSave}) {
  const [cat,setCat]=useState('All'),[q,setQ]=useState(''),[layout,setLayout]=useStored('sm.measureLayout','list')
  const filtered=useMemo(()=>measures.filter(m=>(cat==='All'||m.category===cat)&&([m.name,m.term,m.transliteration,...(m.aliases||[])].join(' ').toLowerCase().includes(q.toLowerCase()))),[cat,q])
- return <section><header className="compact-page-title"><p className="eyebrow">Reference library</p><div className="title-with-action"><div><h1>Measures</h1><p>{filtered.length} biblical measures</p></div><ViewToggle view={layout} setView={setLayout}/></div></header>
- <div className="mobile-search"><Search size={17}/><input placeholder="Search measures…" value={q} onChange={e=>setQ(e.target.value)}/></div>
- <div className="category-filters">{categories.map(category=><CategoryControl key={category} category={category} active={cat===category} onClick={()=>setCat(category)}/>)}</div>
- <div className={'measure-grid '+layout}>{filtered.map(m=><MeasureCard key={m.id} m={m} onOpen={onOpen} onSave={onSave} saved={saved.includes(m.id)}/>)}</div></section>
+ return <section className="mockup-page measures-page">
+   <header className="mockup-heading with-action"><div><h1>Biblical Measures</h1><p>Explore all biblical units, grouped by category.</p></div><ViewToggle view={layout} setView={setLayout}/></header>
+   <div className="mobile-search compact-search"><Search size={17}/><input placeholder="Search measures…" value={q} onChange={e=>setQ(e.target.value)}/></div>
+   <div className="category-filters">{categories.map(category=><CategoryControl key={category} category={category} active={cat===category} onClick={()=>setCat(category)}/>)}</div>
+   <div className={'mock-measure-list '+layout}>{filtered.map(m=><article className="mock-measure-row" key={m.id} onClick={()=>onOpen(m)}>
+      <MeasureGlyph m={m}/>
+      <div className="measure-row-name"><strong>{m.name}</strong><span>{m.category}</span><small>Say: {m.pronunciation}</small></div>
+      <div className="measure-row-values"><strong>{m.imperial}</strong><span>{m.metric}</span></div>
+      <button className={'row-save '+(saved.includes(m.id)?'active':'')} onClick={e=>{e.stopPropagation();onSave(m.id)}} aria-label="Save"><Bookmark size={16} fill={saved.includes(m.id)?'currentColor':'none'}/></button>
+      <ChevronRight className="row-chevron" size={17}/>
+   </article>)}</div>
+ </section>
 }
 function Detail({m,onBack,onSave,saved}) {
- return <section className="detail"><button className="back" onClick={onBack}>← Back to measures</button><div className="detail-grid"><div><p className="eyebrow">{m.category}</p><div className="title-row"><h1>{m.name}</h1><button className={'save '+(saved?'active':'')} onClick={()=>onSave(m.id)}>{saved?'★':'☆'}</button></div><p className="pronunciation">{m.pronunciation}</p><Badge type={m.treatment}/><p className="lede">{m.summary}</p><div className="term large"><span>{m.term}</span><em>{m.transliteration}</em></div><h2>Modern equivalent</h2><div className="equivalent-large"><div><small>U.S. Imperial</small><strong>{m.imperial}</strong></div><div><small>Metric</small><strong>{m.metric}</strong></div></div><h2>Found in Scripture</h2><div className="references">{m.references.map(r=><span key={r}>{r}</span>)}</div></div><Placeholder name={m.name}/></div></section>
+ return <section className="detail mock-detail">
+   <button className="back compact-back" onClick={onBack}>← Back</button>
+   <div className="detail-title-row"><div><h1>{m.name}</h1><span>{m.category}</span></div><button className={'save '+(saved?'active':'')} onClick={()=>onSave(m.id)} aria-label="Save"><Bookmark size={20} fill={saved?'currentColor':'none'}/></button></div>
+   <div className="detail-visual"><Placeholder name={m.name}/></div>
+   <p className="detail-summary">{m.summary}</p>
+   <p className="pronunciation detail-pronunciation">Say: {m.pronunciation} · {m.term} <em>{m.transliteration}</em></p>
+   <Badge type={m.treatment}/>
+   <section className="detail-section">
+     <h2>Common Equivalents</h2>
+     <div className="equivalent-table">
+       <div><span>U.S. Imperial</span><strong>{m.imperial}</strong></div>
+       <div><span>Metric</span><strong>{m.metric}</strong></div>
+     </div>
+   </section>
+   <section className="detail-section">
+     <div className="detail-section-head"><h2>Scripture References</h2><span>View All</span></div>
+     <div className="reference-list">{m.references.map(r=><div className="reference-row" key={r}><BookOpen size={18}/><div><strong>{r}</strong><span>{m.name} measurement</span></div><ChevronRight size={16}/></div>)}</div>
+   </section>
+ </section>
 }
-
 function Scripture({translation}) {
- const [layout,setLayout]=useStored('sm.scriptureLayout','list')
- const examples=[
-  {ref:'Genesis 6:15',label:'Measurement',text:'The ark is described using three cubit measurements.',items:[['300 cubits','≈ 450 ft / 137 m'],['50 cubits','≈ 75 ft / 22.9 m'],['30 cubits','≈ 45 ft / 13.7 m']]},
-  {ref:'Exodus 16:36',label:'Definition',text:'This passage explicitly relates the omer and ephah.',items:[['1 omer','1/10 ephah']]},
-  {ref:'Acts 27:28',label:'Measurement',text:'Two soundings are reported in fathoms.',items:[['20 fathoms','≈ 120 ft / 36.6 m'],['15 fathoms','≈ 90 ft / 27.4 m']]},
-  {ref:'Genesis 21:16',label:'Contextual',text:'A bowshot communicates distance without defining a fixed unit.',items:[['Bowshot','No fixed conversion']]},
+ const [query,setQuery]=useState('Genesis 6:15')
+ const passage=translation==='KJV'
+   ? 'The length of the ark shall be three hundred cubits, the breadth of it fifty cubits, and the height of it thirty cubits.'
+   : 'The ark is to be three hundred cubits long, fifty cubits wide, and thirty cubits high.'
+ const items=[
+  {qty:'300 cubits',label:'Length',value:'≈ 450 ft (137 m)'},
+  {qty:'50 cubits',label:'Length',value:'≈ 75 ft (22.9 m)'},
+  {qty:'30 cubits',label:'Length',value:'≈ 45 ft (13.7 m)'},
  ]
- return <section><header className="compact-page-title"><p className="eyebrow">Scripture explorer · {translation}</p><div className="title-with-action"><div><h1>Scripture</h1><p>Measurements indexed by their underlying Hebrew and Greek concepts.</p></div><ViewToggle view={layout} setView={setLayout}/></div></header><div className={'scripture-list '+layout}>{examples.map(x=><article className="scripture-card" key={x.ref}><div><span className="mini-label">{x.label}</span><h2>{x.ref}</h2><p>{x.text}</p></div><div>{x.items.map(i=><div className="scripture-measure" key={i[0]}><strong>{i[0]}</strong><span>{i[1]}</span></div>)}</div></article>)}</div></section>
+ return <section className="mockup-page scripture-explorer">
+   <header className="mockup-heading"><h1>Find Measurements<br/>in Scripture</h1><p>Search a passage to see all measurements and their modern equivalents.</p></header>
+   <div className="scripture-search"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} aria-label="Search Scripture"/></div>
+   <article className="passage-card"><h2>Genesis 6:15 <span>({translation})</span></h2><p>“{passage}”</p></article>
+   <section className="passage-measures"><h2>Measurements in this Passage (3)</h2>{items.map(item=><div className="passage-measure-row" key={item.qty}><MeasureGlyph m={measures.find(x=>x.id==='length.cubit.standard')}/><div><strong>{item.qty}</strong><span>{item.label}</span></div><em>{item.value}</em><ChevronRight size={17}/></div>)}</section>
+   <div className="scripture-visual"><Placeholder name="Genesis 6:15"/></div>
+ </section>
 }
 function Saved({saved,onOpen,onSave}) {
  const [layout,setLayout]=useStored('sm.savedLayout','list')
