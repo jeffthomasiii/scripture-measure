@@ -115,16 +115,23 @@ function Saved({saved,onOpen,onSave}) {
 }
 function Settings({unitSystem,setUnitSystem,translation,setTranslation}) {
  const [dark,setDark]=useStored('sm.dark','off')
+ const translations={
+  BSB:{name:'Berean Standard Bible',note:'A modern, readable translation that balances word-for-word and thought-for-thought translation. It is the default in Scripture Measure.'},
+  WEB:{name:'World English Bible',note:'A modern public-domain translation with a relatively literal approach, useful for comparison and measurement study.'},
+  KJV:{name:'King James Version',note:'The historic 1611 English Bible tradition, preserving older biblical measurement vocabulary such as furlong and firkin.'},
+  ASV:{name:'American Standard Version',note:'A highly literal 1901 translation with older English, useful as a close-reference translation.'},
+ }
+ const selected=translations[translation]
  useEffect(()=>document.documentElement.dataset.theme=dark==='on'?'dark':'light',[dark])
  return <section className="settings-page"><header className="compact-page-title"><p className="eyebrow">Preferences & information</p><h1>More</h1></header>
  <div className="settings-list">
   <div className="settings-section"><h2>Display</h2>
    <div className="setting-row"><div><strong>Measurement system</strong><span>Choose the modern units shown first.</span></div><div className="inline-toggle"><button className={unitSystem==='US'?'active':''} onClick={()=>setUnitSystem('US')}>U.S.</button><button className={unitSystem==='Metric'?'active':''} onClick={()=>setUnitSystem('Metric')}>Metric</button></div></div>
-   <div className="setting-row"><div className="setting-icon"><Moon size={19}/><div><strong>Dark mode</strong><span>Use a darker interface.</span></div></div><button className={'switch '+(dark==='on'?'on':'')} onClick={()=>setDark(dark==='on'?'off':'on')} aria-label="Toggle dark mode"><span/></button></div>
+   <div className="setting-row"><div className="setting-icon"><Moon size={19}/><div><strong>Dark mode</strong><span>Use a darker interface.</span></div></div><button className={'theme-switch '+(dark==='on'?'on':'')} onClick={()=>setDark(dark==='on'?'off':'on')} aria-label="Toggle dark mode" aria-pressed={dark==='on'}><span/></button></div>
   </div>
   <div className="settings-section"><h2>Scripture</h2>
-   <div className="setting-row translation-row"><div><strong>Preferred translation</strong><span>Used when Scripture text is displayed.</span></div><select value={translation} onChange={e=>setTranslation(e.target.value)}>{['BSB','WEB','KJV','ASV'].map(x=><option key={x}>{x}</option>)}</select></div>
-   <p className="settings-explainer">Scripture Measure currently includes translations that can be distributed with the app without a commercial Bible-text license. BSB is the default, with WEB, KJV, and ASV available for comparison. Additional translations may be added when licensing permits.</p>
+   <div className="translation-setting"><div><strong>Preferred translation</strong><span>Used when Scripture text is displayed.</span></div><select value={translation} onChange={e=>setTranslation(e.target.value)}>{Object.entries(translations).map(([abbr,item])=><option key={abbr} value={abbr}>{abbr} — {item.name}</option>)}</select><div className="translation-description"><strong>{selected.name} ({translation})</strong><p>{selected.note}</p></div></div>
+   <p className="settings-explainer">These translations can be distributed with Scripture Measure without a commercial Bible-text license. Additional translations may be added when licensing permits.</p>
   </div>
   <div className="settings-section"><h2>About</h2>
    <button className="link-row"><div className="setting-icon"><Info size={19}/><div><strong>About Scripture Measure</strong><span>How conversions, uncertainty, and original-language concepts are handled.</span></div></div><ChevronRight size={18}/></button>
