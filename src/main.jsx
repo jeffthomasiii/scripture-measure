@@ -1,6 +1,7 @@
 import React, {useEffect, useMemo, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {measures, categories, treatmentLabels} from './data/measures'
+import {convertMeasure, conversionExplanation, displayPair} from './lib/conversion'
 import {ArrowLeftRight, BookOpen, Bookmark, MoreHorizontal, Ruler, Route, Wheat, Droplets, Weight, ScanLine, SquareDashed, Grid2X2, List, Search, Moon, ExternalLink, Info, ChevronRight, HelpCircle, Calculator, Circle} from 'lucide-react'
 import './styles.css'
 
@@ -41,22 +42,6 @@ function MeasureGlyph({m,size=22}) {
   return <span className="measure-glyph"><Icon size={size}/></span>
 }
 
-function convertedValue(m,n,system) {
-  if(m.treatment==='contextual'||m.treatment==='disputed') return system==='US'?m.imperial:m.metric
-  if(m.min!=null&&m.max!=null) {
-    if(m.base==='m') return system==='US'? `≈ ${(m.min*n/1609.344).toFixed(1)}–${(m.max*n/1609.344).toFixed(1)} mi` : `≈ ${(m.min*n/1000).toFixed(1)}–${(m.max*n/1000).toFixed(1)} km`
-    if(m.base==='L') return system==='US'? `≈ ${(m.min*n*1.05669).toFixed(1)}–${(m.max*n*1.05669).toFixed(1)} qt` : `≈ ${(m.min*n).toFixed(1)}–${(m.max*n).toFixed(1)} L`
-    if(m.base==='g') return system==='US'? `≈ ${(m.min*n/28.3495).toFixed(1)}–${(m.max*n/28.3495).toFixed(1)} oz` : `≈ ${(m.min*n).toFixed(0)}–${(m.max*n).toFixed(0)} g`
-    if(m.base==='acre') return system==='US'? `≈ ${(m.min*n).toFixed(1)}–${(m.max*n).toFixed(1)} acres` : `≈ ${(m.min*n*0.404686).toFixed(1)}–${(m.max*n*0.404686).toFixed(1)} ha`
-  }
-  if(m.value==null) return system==='US'?m.imperial:m.metric
-  if(m.base==='m') return system==='US'
-    ? (m.value*n<0.3048?`≈ ${(m.value*n*39.3701).toFixed(1)} in`:`≈ ${(m.value*n*3.28084).toFixed(1)} ft`)
-    : (m.value*n<1?`≈ ${(m.value*n*100).toFixed(1)} cm`:`≈ ${(m.value*n).toFixed(2)} m`)
-  if(m.base==='L') return system==='US'?`≈ ${(m.value*n*1.05669).toFixed(1)} qt`:`≈ ${(m.value*n).toFixed(1)} L`
-  if(m.base==='g') return system==='US'?`≈ ${(m.value*n/28.3495).toFixed(2)} oz`:`≈ ${(m.value*n).toFixed(1)} g`
-  return system==='US'?m.imperial:m.metric
-}
 
 function useStored(key, initial) {
   const [value,setValue]=useState(()=>localStorage.getItem(key) ?? initial)
@@ -81,9 +66,11 @@ function MeasureCard({m,onOpen,onSave,saved}) {
 function Converter({unitSystem,setUnitSystem,onOpen}) {
   const [id,setId]=useState('length.cubit.standard')
   const [qty,setQty]=useState('6')
+  const [showWhy,setShowWhy]=useState(false)
   const m=measures.find(x=>x.id===id)
   const n=Math.max(0,Number(qty)||0)
-  const us=convertedValue(m,n,'US'), metric=convertedValue(m,n,'Metric')
+  const us=convertMeasure(m,n,'US').text, metric=convertMeasure(m,n,'Metric').text
+  const why=conversionExplanation(m)
   return <section className="convert-page mockup-page">
     <header className="desktop-convert-hero"><p className="eyebrow">Scripture Measure</p><h1>Ancient measures,<br/>made understandable.</h1><p>Convert biblical measurements while preserving the context and uncertainty behind them.</p></header>
     <header className="mockup-heading">
@@ -109,7 +96,8 @@ function Converter({unitSystem,setUnitSystem,onOpen}) {
         <div><span>US Imperial</span><strong>{us.replace(/^≈\s*/, '')}</strong></div>
         <div><span>Metric</span><strong>{metric.replace(/^≈\s*/, '')}</strong></div>
       </div>
-      <div className="result-notes"><Badge type={m.treatment}/><button className="why-approx"><HelpCircle size={15}/> Why approximate?</button></div>
+      <div className="result-notes"><Badge type={m.treatment}/><button className="why-approx" onClick={()=>setShowWhy(!showWhy)}><HelpCircle size={15}/> {m.treatment==='range'?'Why a range?':m.treatment==='contextual'?'Why no fixed value?':m.treatment==='disputed'?'Why uncertain?':'Why approximate?'}</button></div>
+      {showWhy&&<div className="conversion-explanation"><strong>{why.title}</strong><p>{why.body}</p></div>}
     </div>
 
     <button className="converter-feature" onClick={()=>onOpen(m)}>
@@ -144,11 +132,16 @@ function Detail({m,onBack,onSave,saved}) {
    <p className="pronunciation detail-pronunciation">Say: {m.pronunciation} · {m.term} <em>{m.transliteration}</em></p>
    <Badge type={m.treatment}/>
    <section className="detail-section">
-     <h2>Common Equivalents</h2>
+     <h2>Modern Equivalent</h2>
      <div className="equivalent-table">
-       <div><span>U.S. Imperial</span><strong>{m.imperial}</strong></div>
-       <div><span>Metric</span><strong>{m.metric}</strong></div>
+       <div><span>U.S. Imperial</span><strong>{displayPair(m).US}</strong></div>
+       <div><span>Metric</span><strong>{displayPair(m).Metric}</strong></div>
      </div>
+     {m.caveat&&<p className="detail-caveat">{m.caveat}</p>}
+   </section>
+   {m.relationships?.length>0&&<section className="detail-section">
+     <h2>Biblical & Historical Relationships</h2>
+     <div className="relationship-list">{m.relationships.map(r=><div key={r}>{r}</div>)}</div>
    </section>
    <section className="detail-section">
      <div className="detail-section-head"><h2>Scripture References</h2><span>View All</span></div>
