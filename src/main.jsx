@@ -38,7 +38,7 @@ function Converter({unitSystem,setUnitSystem,onOpen}) {
     if(m.min!=null&&m.max!=null) {
       if(m.base==='m') return unitSystem==='US'? `≈ ${(m.min*n/1609.344).toFixed(1)}–${(m.max*n/1609.344).toFixed(1)} mi` : `≈ ${(m.min*n/1000).toFixed(1)}–${(m.max*n/1000).toFixed(1)} km`
       if(m.base==='L') return unitSystem==='US'? `≈ ${(m.min*n*1.05669).toFixed(1)}–${(m.max*n*1.05669).toFixed(1)} qt` : `≈ ${(m.min*n).toFixed(1)}–${(m.max*n).toFixed(1)} L`
-      if(m.base==='g') return unitSystem==='US'? `≈ ${(m.min*n/28.3495).toFixed(1)}–${(m.max*n/28.3495).toFixed(1)} oz` : `≈ ${(m.min*n).toFixed(0)}–${(m.max*n).toFixed(0)} g`
+      if(m.base==='g') return unitSystem==='US'? `≈ ${(m.min*n/28.3495).toFixed(1)}–${(m.max*n/28.3495).toFixed(1)} oz` : `≈ ${(m.min*n).toFixed(0)}–${(m.max*n).toFixed(0)} g`\n      if(m.base==='acre') return unitSystem==='US'? `≈ ${(m.min*n).toFixed(1)}–${(m.max*n).toFixed(1)} acres` : `≈ ${(m.min*n*0.404686).toFixed(1)}–${(m.max*n*0.404686).toFixed(1)} ha`
     }
     if(m.value==null) return unitSystem==='US'?m.imperial:m.metric
     if(m.base==='m') return unitSystem==='US' ? (m.value*n<0.3048?`≈ ${(m.value*n*39.3701).toFixed(1)} in`:`≈ ${(m.value*n*3.28084).toFixed(1)} ft`) : (m.value*n<1?`≈ ${(m.value*n*100).toFixed(1)} cm`:`≈ ${(m.value*n).toFixed(2)} m`)
@@ -104,3 +104,8 @@ function App(){
  return <div className="app"><header className="site-header"><button className="brand" onClick={()=>navigate('converter')}><span className="mark">SM</span><span><strong>Scripture Measure</strong><small>Just a Thought resource</small></span></button><nav className="desktop-nav">{nav.map(([id,label])=><button key={id} className={view===id?'active':''} onClick={()=>navigate(id)}>{label}</button>)}</nav></header><main>{view==='converter'&&<Converter unitSystem={unitSystem} setUnitSystem={setUnitSystem} onOpen={open}/>} {view==='measures'&&<Measures onOpen={open} saved={saved} onSave={toggle}/>} {view==='detail'&&detail&&<Detail m={detail} onBack={()=>navigate('measures')} onSave={toggle} saved={saved.includes(detail.id)}/>} {view==='scripture'&&<Scripture translation={translation}/>} {view==='saved'&&<Saved saved={saved} onOpen={open} onSave={toggle}/>} {view==='settings'&&<Settings unitSystem={unitSystem} setUnitSystem={setUnitSystem} translation={translation} setTranslation={setTranslation}/>}</main><nav className="mobile-nav">{nav.map(([id,label])=><button key={id} className={view===id?'active':''} onClick={()=>navigate(id)}><span>{id==='converter'?'↔':id==='measures'?'▤':id==='scripture'?'⌕':id==='saved'?'☆':'⚙'}</span>{label}</button>)}</nav></div>
 }
 createRoot(document.getElementById('root')).render(<App/>)
+
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'))
+}
