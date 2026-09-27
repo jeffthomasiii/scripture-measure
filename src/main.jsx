@@ -2,6 +2,7 @@ import React, {useEffect, useMemo, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {measures, categories, treatmentLabels} from './data/measures'
 import {convertMeasure, conversionExplanation, displayPair} from './lib/conversion'
+import {findOccurrence, searchOccurrences} from './data/occurrences'
 import {ArrowLeftRight, BookOpen, Bookmark, MoreHorizontal, Ruler, Route, Wheat, Droplets, Weight, ScanLine, SquareDashed, Grid2X2, List, Search, Moon, ExternalLink, Info, ChevronRight, HelpCircle, Calculator, Circle} from 'lucide-react'
 import './styles.css'
 
@@ -149,22 +150,26 @@ function Detail({m,onBack,onSave,saved}) {
    </section>
  </section>
 }
-function Scripture({translation}) {
+function Scripture({translation,onOpenMeasure}) {
  const [query,setQuery]=useState('Genesis 6:15')
- const passage=translation==='KJV'
-   ? 'The length of the ark shall be three hundred cubits, the breadth of it fifty cubits, and the height of it thirty cubits.'
-   : 'The ark is to be three hundred cubits long, fifty cubits wide, and thirty cubits high.'
- const items=[
-  {qty:'300 cubits',label:'Length',value:'≈ 450 ft (137 m)'},
-  {qty:'50 cubits',label:'Length',value:'≈ 75 ft (22.9 m)'},
-  {qty:'30 cubits',label:'Length',value:'≈ 45 ft (13.7 m)'},
- ]
+ const [submitted,setSubmitted]=useState('Genesis 6:15')
+ const match=findOccurrence(submitted)
+ const suggestions=query.trim() && query!==submitted ? searchOccurrences(query) : []
+ const verseText=submitted==='Genesis 6:15'
+   ? (translation==='KJV'
+      ? 'The length of the ark shall be three hundred cubits, the breadth of it fifty cubits, and the height of it thirty cubits.'
+      : 'The ark is described as three hundred cubits long, fifty cubits wide, and thirty cubits high.')
+   : null
+ const runSearch=()=>{if(query.trim())setSubmitted(query.trim())}
  return <section className="mockup-page scripture-explorer">
-   <header className="mockup-heading"><h1>Find Measurements<br/>in Scripture</h1><p>Search a passage to see all measurements and their modern equivalents.</p></header>
-   <div className="scripture-search"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} aria-label="Search Scripture"/></div>
-   <article className="passage-card"><h2>Genesis 6:15 <span>({translation})</span></h2><p>“{passage}”</p></article>
-   <section className="passage-measures"><h2>Measurements in this Passage (3)</h2>{items.map(item=><div className="passage-measure-row" key={item.qty}><MeasureGlyph m={measures.find(x=>x.id==='length.cubit.standard')}/><div><strong>{item.qty}</strong><span>{item.label}</span></div><em>{item.value}</em><ChevronRight size={17}/></div>)}</section>
-   <div className="scripture-visual"><Placeholder name="Genesis 6:15"/></div>
+   <header className="mockup-heading"><h1>Find Measurements<br/>in Scripture</h1><p>Search a passage to see the biblical measurements indexed to that reference.</p></header>
+   <div className="scripture-search"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')runSearch()}} placeholder="Genesis 6:15" aria-label="Search Scripture"/><button onClick={runSearch}>Search</button></div>
+   {suggestions.length>0&&<div className="scripture-suggestions">{suggestions.map(row=><button key={row.id} onClick={()=>{setQuery(row.reference);setSubmitted(row.reference)}}>{row.reference}<span>{row.items.length} measurement{row.items.length===1?'':'s'}</span></button>)}</div>}
+   {match ? <>
+     <article className="passage-card"><h2>{match.reference} <span>({translation})</span></h2>{verseText?<p>“{verseText}”</p>:<p>This reference is indexed to {match.items.length} biblical measurement{match.items.length===1?'':'s'}. Full {translation} verse text will be supplied by the Bible-text layer.</p>}</article>
+     <section className="passage-measures"><h2>Measurements in this Passage ({match.items.length})</h2>{match.items.map((item,index)=>{const m=measures.find(x=>x.id===item.measureId); if(!m)return null; const pair=item.quantity==null?displayPair(m):{US:convertMeasure(m,item.quantity,'US').text,Metric:convertMeasure(m,item.quantity,'Metric').text}; return <button className="passage-measure-row" key={item.measureId+'-'+index} onClick={()=>onOpenMeasure(m)}><MeasureGlyph m={m}/><div><strong>{item.label||m.name}</strong><span>{item.usage||m.category}</span></div><em>{item.note||`${pair.US} · ${pair.Metric}`}</em><ChevronRight size={17}/></button>})}</section>
+     <div className="scripture-visual"><Placeholder name={match.reference}/></div>
+   </> : <div className="empty compact scripture-empty"><BookOpen size={26}/><h2>No indexed measurement found</h2><p>Try a reference such as Genesis 6:15, Exodus 16:36, Acts 27:28, Matthew 5:41, or John 2:6.</p></div>}
  </section>
 }
 function Saved({saved,history,onOpen,onSave}) {
@@ -238,7 +243,7 @@ function App(){
  const toggle=id=>setSavedRaw(JSON.stringify(saved.includes(id)?saved.filter(x=>x!==id):[...saved,id]))
  const open=m=>{setHistoryRaw(JSON.stringify([m.id,...history.filter(id=>id!==m.id)].slice(0,20)));setDetail(m);setView('detail');window.scrollTo(0,0)}
  const navigate=v=>{setDetail(null);setView(v);window.scrollTo(0,0)}
- return <div className="app"><header className="site-header"><button className="brand" onClick={()=>navigate('converter')}><span className="mark">SM</span><span><strong>Scripture Measure</strong><small>Just a Thought resource</small></span></button><nav className="desktop-nav">{nav.map(([id,label,Icon])=><button key={id} className={view===id?'active':''} onClick={()=>navigate(id)}><Icon size={17}/>{label}</button>)}</nav></header><main>{view==='converter'&&<Converter unitSystem={unitSystem} setUnitSystem={setUnitSystem} onOpen={open}/>} {view==='measures'&&<Measures onOpen={open} saved={saved} onSave={toggle}/>} {view==='detail'&&detail&&<Detail m={detail} onBack={()=>navigate('measures')} onSave={toggle} saved={saved.includes(detail.id)}/>} {view==='scripture'&&<Scripture translation={translation}/>} {view==='saved'&&<Saved saved={saved} history={history} onOpen={open} onSave={toggle}/>} {view==='settings'&&<Settings unitSystem={unitSystem} setUnitSystem={setUnitSystem} translation={translation} setTranslation={setTranslation}/>}</main><nav className="mobile-nav">{nav.map(([id,label,Icon])=><button key={id} className={view===id?'active':''} onClick={()=>navigate(id)}><Icon size={21}/><span>{label}</span></button>)}</nav></div>
+ return <div className="app"><header className="site-header"><button className="brand" onClick={()=>navigate('converter')}><span className="mark">SM</span><span><strong>Scripture Measure</strong><small>Just a Thought resource</small></span></button><nav className="desktop-nav">{nav.map(([id,label,Icon])=><button key={id} className={view===id?'active':''} onClick={()=>navigate(id)}><Icon size={17}/>{label}</button>)}</nav></header><main>{view==='converter'&&<Converter unitSystem={unitSystem} setUnitSystem={setUnitSystem} onOpen={open}/>} {view==='measures'&&<Measures onOpen={open} saved={saved} onSave={toggle}/>} {view==='detail'&&detail&&<Detail m={detail} onBack={()=>navigate('measures')} onSave={toggle} saved={saved.includes(detail.id)}/>} {view==='scripture'&&<Scripture translation={translation} onOpenMeasure={open}/>} {view==='saved'&&<Saved saved={saved} history={history} onOpen={open} onSave={toggle}/>} {view==='settings'&&<Settings unitSystem={unitSystem} setUnitSystem={setUnitSystem} translation={translation} setTranslation={setTranslation}/>}</main><nav className="mobile-nav">{nav.map(([id,label,Icon])=><button key={id} className={view===id?'active':''} onClick={()=>navigate(id)}><Icon size={21}/><span>{label}</span></button>)}</nav></div>
 }
 createRoot(document.getElementById('root')).render(<App/>)
 
