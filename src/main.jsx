@@ -1,7 +1,7 @@
 import React, {useEffect, useMemo, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {measures, categories, treatmentLabels} from './data/measures'
-import {ArrowLeftRight, BookOpen, Bookmark, MoreHorizontal, Ruler, Route, Wheat, Droplets, Weight, ScanLine, Grid2X2, List, Search, Moon, ExternalLink, Info, ChevronRight, Star} from 'lucide-react'
+import {ArrowLeftRight, BookOpen, Bookmark, MoreHorizontal, Ruler, Route, Wheat, Droplets, Weight, ScanLine, SquareDashed, Grid2X2, List, Search, Moon, ExternalLink, Info, ChevronRight, Star} from 'lucide-react'
 import './styles.css'
 
 const nav = [
@@ -20,7 +20,7 @@ const categoryIcons = {
   'Liquid Capacity': Droplets,
   Weight,
   Contextual: ScanLine,
-  Area: ScanLine,
+  Area: SquareDashed,
 }
 
 function CategoryControl({category,active,onClick}) {
@@ -75,7 +75,7 @@ function Converter({unitSystem,setUnitSystem,onOpen}) {
     return unitSystem==='US'?m.imperial:m.metric
   }
   return <section className="convert-page">
-    <header className="compact-page-title"><p className="eyebrow">Scripture Measure</p><h1>Convert</h1><p>Ancient measures in modern terms.</p></header>
+    <header className="compact-page-title convert-hero"><p className="eyebrow">Scripture Measure</p><h1>Ancient measures,<br/>made understandable.</h1><p>Convert biblical measurements while preserving the context and uncertainty behind them.</p></header>
     <div className="converter-grid">
       <div className="panel converter-panel">
         <div className="converter-top"><label className="amount-field">Amount<input inputMode="decimal" value={qty} onChange={e=>setQty(e.target.value)}/></label><label className="measure-field">Biblical measure<select value={id} onChange={e=>setId(e.target.value)}>{measures.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label></div>
