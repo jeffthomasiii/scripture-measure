@@ -124,7 +124,7 @@ function Measures({onOpen,saved,onSave}) {
    </article>)}</div>
  </section>
 }
-function Detail({m,onBack,onSave,saved}) {
+function Detail({m,onBack,onSave,saved,onReference}) {
  return <section className="detail mock-detail">
    <button className="back compact-back" onClick={onBack}>← Back</button>
    <div className="detail-title-row"><div><h1>{m.name}</h1><span>{m.category}</span></div><button className={'save '+(saved?'active':'')} onClick={()=>onSave(m.id)} aria-label="Save"><Bookmark size={20} fill={saved?'currentColor':'none'}/></button></div>
@@ -146,13 +146,15 @@ function Detail({m,onBack,onSave,saved}) {
    </section>
    <section className="detail-section">
      <div className="detail-section-head"><h2>Scripture References</h2><span>View All</span></div>
-     <div className="reference-list">{m.references.map(r=><div className="reference-row" key={r}><BookOpen size={18}/><div><strong>{r}</strong><span>{m.name} measurement</span></div><ChevronRight size={16}/></div>)}</div>
+     <div className="reference-list">{m.references.map(r=><button className="reference-row" key={r} onClick={()=>onReference(r)}><BookOpen size={18}/><div><strong>{r}</strong><span>{m.name} measurement</span></div><ChevronRight size={16}/></button>)}</div>
    </section>
  </section>
 }
-function Scripture({translation,onOpenMeasure}) {
- const [query,setQuery]=useState('Genesis 6:15')
- const [submitted,setSubmitted]=useState('Genesis 6:15')
+function Scripture({translation,onOpenMeasure,initialReference}) {
+ const start=initialReference||'Genesis 6:15'
+ const [query,setQuery]=useState(start)
+ const [submitted,setSubmitted]=useState(start)
+ useEffect(()=>{if(initialReference){setQuery(initialReference);setSubmitted(initialReference)}},[initialReference])
  const match=findOccurrence(submitted)
  const suggestions=query.trim() && query!==submitted ? searchOccurrences(query) : []
  const verseText=submitted==='Genesis 6:15'
@@ -234,7 +236,7 @@ function Settings({unitSystem,setUnitSystem,translation,setTranslation}) {
  </section>
 }
 function App(){
- const [view,setView]=useState('converter'),[detail,setDetail]=useState(null)
+ const [view,setView]=useState('converter'),[detail,setDetail]=useState(null),[scriptureReference,setScriptureReference]=useState('Genesis 6:15')
  const [unitSystem,setUnitSystem]=useStored('sm.units','US'),[translation,setTranslation]=useStored('sm.translation','BSB')
  const [savedRaw,setSavedRaw]=useStored('sm.saved','[]')
  const [historyRaw,setHistoryRaw]=useStored('sm.history','[]')
@@ -243,7 +245,8 @@ function App(){
  const toggle=id=>setSavedRaw(JSON.stringify(saved.includes(id)?saved.filter(x=>x!==id):[...saved,id]))
  const open=m=>{setHistoryRaw(JSON.stringify([m.id,...history.filter(id=>id!==m.id)].slice(0,20)));setDetail(m);setView('detail');window.scrollTo(0,0)}
  const navigate=v=>{setDetail(null);setView(v);window.scrollTo(0,0)}
- return <div className="app"><header className="site-header"><button className="brand" onClick={()=>navigate('converter')}><span className="mark">SM</span><span><strong>Scripture Measure</strong><small>Just a Thought resource</small></span></button><nav className="desktop-nav">{nav.map(([id,label,Icon])=><button key={id} className={view===id?'active':''} onClick={()=>navigate(id)}><Icon size={17}/>{label}</button>)}</nav></header><main>{view==='converter'&&<Converter unitSystem={unitSystem} setUnitSystem={setUnitSystem} onOpen={open}/>} {view==='measures'&&<Measures onOpen={open} saved={saved} onSave={toggle}/>} {view==='detail'&&detail&&<Detail m={detail} onBack={()=>navigate('measures')} onSave={toggle} saved={saved.includes(detail.id)}/>} {view==='scripture'&&<Scripture translation={translation} onOpenMeasure={open}/>} {view==='saved'&&<Saved saved={saved} history={history} onOpen={open} onSave={toggle}/>} {view==='settings'&&<Settings unitSystem={unitSystem} setUnitSystem={setUnitSystem} translation={translation} setTranslation={setTranslation}/>}</main><nav className="mobile-nav">{nav.map(([id,label,Icon])=><button key={id} className={view===id?'active':''} onClick={()=>navigate(id)}><Icon size={21}/><span>{label}</span></button>)}</nav></div>
+ const openReference=reference=>{setScriptureReference(reference);setDetail(null);setView('scripture');window.scrollTo(0,0)}
+ return <div className="app"><header className="site-header"><button className="brand" onClick={()=>navigate('converter')}><span className="mark">SM</span><span><strong>Scripture Measure</strong><small>Just a Thought resource</small></span></button><nav className="desktop-nav">{nav.map(([id,label,Icon])=><button key={id} className={view===id?'active':''} onClick={()=>navigate(id)}><Icon size={17}/>{label}</button>)}</nav></header><main>{view==='converter'&&<Converter unitSystem={unitSystem} setUnitSystem={setUnitSystem} onOpen={open}/>} {view==='measures'&&<Measures onOpen={open} saved={saved} onSave={toggle}/>} {view==='detail'&&detail&&<Detail m={detail} onBack={()=>navigate('measures')} onSave={toggle} saved={saved.includes(detail.id)} onReference={openReference}/>} {view==='scripture'&&<Scripture translation={translation} onOpenMeasure={open} initialReference={scriptureReference}/>} {view==='saved'&&<Saved saved={saved} history={history} onOpen={open} onSave={toggle}/>} {view==='settings'&&<Settings unitSystem={unitSystem} setUnitSystem={setUnitSystem} translation={translation} setTranslation={setTranslation}/>}</main><nav className="mobile-nav">{nav.map(([id,label,Icon])=><button key={id} className={view===id?'active':''} onClick={()=>navigate(id)}><Icon size={21}/><span>{label}</span></button>)}</nav></div>
 }
 createRoot(document.getElementById('root')).render(<App/>)
 
