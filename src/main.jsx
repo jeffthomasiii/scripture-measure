@@ -167,7 +167,7 @@ function Scripture({translation}) {
    <div className="scripture-visual"><Placeholder name="Genesis 6:15"/></div>
  </section>
 }
-function Saved({saved,onOpen,onSave}) {
+function Saved({saved,history,onOpen,onSave}) {
  const [tab,setTab]=useState('favorites'),[layout,setLayout]=useStored('sm.savedLayout','list')
  const items=measures.filter(m=>saved.includes(m.id))
  return <section className="mockup-page saved-page">
@@ -176,7 +176,9 @@ function Saved({saved,onOpen,onSave}) {
    {tab==='favorites' ? (items.length
      ? <div className={'saved-list '+layout}>{items.map(m=><article className="saved-row" key={m.id} onClick={()=>onOpen(m)}><MeasureGlyph m={m}/><div><strong>{m.name}</strong><span>{m.category}</span></div><div className="saved-value"><strong>{m.imperial}</strong><span>{m.metric}</span></div><button onClick={e=>{e.stopPropagation();onSave(m.id)}} aria-label="Remove saved item"><Bookmark size={17} fill="currentColor"/></button><ChevronRight size={16}/></article>)}</div>
      : <div className="empty compact"><Bookmark size={26}/><h2>Nothing saved yet</h2><p>Bookmark a measure to keep it here.</p></div>)
-     : <div className="empty compact"><List size={26}/><h2>No recent history</h2><p>Recently viewed measurements will appear here.</p></div>}
+     : (history.length
+       ? <div className="saved-list list">{history.map(id=>{const m=measures.find(x=>x.id===id); if(!m)return null; return <article className="saved-row" key={id} onClick={()=>onOpen(m)}><MeasureGlyph m={m}/><div><strong>{m.name}</strong><span>{m.category}</span></div><div className="saved-value"><strong>{m.imperial}</strong><span>{m.metric}</span></div><ChevronRight size={16}/></article>})}</div>
+       : <div className="empty compact"><List size={26}/><h2>No recent history</h2><p>Recently viewed measurements will appear here.</p></div>)}
  </section>
 }
 function Settings({unitSystem,setUnitSystem,translation,setTranslation}) {
@@ -230,11 +232,13 @@ function App(){
  const [view,setView]=useState('converter'),[detail,setDetail]=useState(null)
  const [unitSystem,setUnitSystem]=useStored('sm.units','US'),[translation,setTranslation]=useStored('sm.translation','BSB')
  const [savedRaw,setSavedRaw]=useStored('sm.saved','[]')
+ const [historyRaw,setHistoryRaw]=useStored('sm.history','[]')
  let saved=[]; try{saved=JSON.parse(savedRaw)}catch{}
+ let history=[]; try{history=JSON.parse(historyRaw)}catch{}
  const toggle=id=>setSavedRaw(JSON.stringify(saved.includes(id)?saved.filter(x=>x!==id):[...saved,id]))
- const open=m=>{setDetail(m);setView('detail');window.scrollTo(0,0)}
+ const open=m=>{setHistoryRaw(JSON.stringify([m.id,...history.filter(id=>id!==m.id)].slice(0,20)));setDetail(m);setView('detail');window.scrollTo(0,0)}
  const navigate=v=>{setDetail(null);setView(v);window.scrollTo(0,0)}
- return <div className="app"><header className="site-header"><button className="brand" onClick={()=>navigate('converter')}><span className="mark">SM</span><span><strong>Scripture Measure</strong><small>Just a Thought resource</small></span></button><nav className="desktop-nav">{nav.map(([id,label,Icon])=><button key={id} className={view===id?'active':''} onClick={()=>navigate(id)}><Icon size={17}/>{label}</button>)}</nav></header><main>{view==='converter'&&<Converter unitSystem={unitSystem} setUnitSystem={setUnitSystem} onOpen={open}/>} {view==='measures'&&<Measures onOpen={open} saved={saved} onSave={toggle}/>} {view==='detail'&&detail&&<Detail m={detail} onBack={()=>navigate('measures')} onSave={toggle} saved={saved.includes(detail.id)}/>} {view==='scripture'&&<Scripture translation={translation}/>} {view==='saved'&&<Saved saved={saved} onOpen={open} onSave={toggle}/>} {view==='settings'&&<Settings unitSystem={unitSystem} setUnitSystem={setUnitSystem} translation={translation} setTranslation={setTranslation}/>}</main><nav className="mobile-nav">{nav.map(([id,label,Icon])=><button key={id} className={view===id?'active':''} onClick={()=>navigate(id)}><Icon size={21}/><span>{label}</span></button>)}</nav></div>
+ return <div className="app"><header className="site-header"><button className="brand" onClick={()=>navigate('converter')}><span className="mark">SM</span><span><strong>Scripture Measure</strong><small>Just a Thought resource</small></span></button><nav className="desktop-nav">{nav.map(([id,label,Icon])=><button key={id} className={view===id?'active':''} onClick={()=>navigate(id)}><Icon size={17}/>{label}</button>)}</nav></header><main>{view==='converter'&&<Converter unitSystem={unitSystem} setUnitSystem={setUnitSystem} onOpen={open}/>} {view==='measures'&&<Measures onOpen={open} saved={saved} onSave={toggle}/>} {view==='detail'&&detail&&<Detail m={detail} onBack={()=>navigate('measures')} onSave={toggle} saved={saved.includes(detail.id)}/>} {view==='scripture'&&<Scripture translation={translation}/>} {view==='saved'&&<Saved saved={saved} history={history} onOpen={open} onSave={toggle}/>} {view==='settings'&&<Settings unitSystem={unitSystem} setUnitSystem={setUnitSystem} translation={translation} setTranslation={setTranslation}/>}</main><nav className="mobile-nav">{nav.map(([id,label,Icon])=><button key={id} className={view===id?'active':''} onClick={()=>navigate(id)}><Icon size={21}/><span>{label}</span></button>)}</nav></div>
 }
 createRoot(document.getElementById('root')).render(<App/>)
 
