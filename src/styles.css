@@ -374,3 +374,12 @@
   .saved-list.list .saved-row{grid-template-columns:auto 1fr auto auto;gap:8px}
   .saved-list.list .saved-row>svg{display:none}
 }
+
+
+.conversion-explanation{margin-top:10px;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:var(--ivory)}
+.conversion-explanation strong{display:block;font-size:12px;color:var(--deep);margin-bottom:3px}
+.conversion-explanation p{margin:0;font-size:11px;line-height:1.5;color:var(--muted)}
+.detail-caveat{font-size:11px;line-height:1.55;color:var(--muted);margin:9px 0 0}
+.relationship-list{display:grid;gap:7px}
+.relationship-list>div{padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:12px;color:var(--deep)}
+[data-theme="dark"] .conversion-explanation{background:#20251f}
