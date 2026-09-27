@@ -1,0 +1,10 @@
+{
+  "name": "Scripture Measure",
+  "short_name": "Measure",
+  "description": "Ancient measures. Modern understanding.",
+  "start_url": "/scripture-measure/",
+  "scope": "/scripture-measure/",
+  "display": "standalone",
+  "background_color": "#f5f0e4",
+  "theme_color": "#596247"
+}
