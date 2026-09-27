@@ -97,7 +97,7 @@ function Converter({unitSystem,setUnitSystem,onOpen}) {
         <div><span>US Imperial</span><strong>{us.replace(/^≈\s*/, '')}</strong></div>
         <div><span>Metric</span><strong>{metric.replace(/^≈\s*/, '')}</strong></div>
       </div>
-      <div className="result-notes"><Badge type={m.treatment}/><button className="why-approx" onClick={()=>setShowWhy(!showWhy)}><HelpCircle size={15}/> {m.treatment==='range'?'Why a range?':m.treatment==='contextual'?'Why no fixed value?':m.treatment==='disputed'?'Why uncertain?':'Why approximate?'}</button></div>
+      <div className="result-notes"><Badge type={m.treatment}/><button className="why-approx" onClick={()=>setShowWhy(!showWhy)}><HelpCircle size={15}/> {m.treatment==='range'?'Why a range?':m.treatment==='contextual'?'Why no fixed value?':m.treatment==='disputed'?'Why uncertain?':m.treatment==='defined'?'How is this defined?':'Why approximate?'}</button></div>
       {showWhy&&<div className="conversion-explanation"><strong>{why.title}</strong><p>{why.body}</p></div>}
     </div>
 
@@ -184,7 +184,7 @@ function Saved({saved,history,onOpen,onSave}) {
      ? <div className={'saved-list '+layout}>{items.map(m=><article className="saved-row" key={m.id} onClick={()=>onOpen(m)}><MeasureGlyph m={m}/><div><strong>{m.name}</strong><span>{m.category}</span></div><div className="saved-value"><strong>{displayPair(m).US}</strong><span>{displayPair(m).Metric}</span></div><button onClick={e=>{e.stopPropagation();onSave(m.id)}} aria-label="Remove saved item"><Bookmark size={17} fill="currentColor"/></button><ChevronRight size={16}/></article>)}</div>
      : <div className="empty compact"><Bookmark size={26}/><h2>Nothing saved yet</h2><p>Bookmark a measure to keep it here.</p></div>)
      : (history.length
-       ? <div className="saved-list list">{history.map(id=>{const m=measures.find(x=>x.id===id); if(!m)return null; return <article className="saved-row" key={id} onClick={()=>onOpen(m)}><MeasureGlyph m={m}/><div><strong>{m.name}</strong><span>{m.category}</span></div><div className="saved-value"><strong>{m.imperial}</strong><span>{m.metric}</span></div><ChevronRight size={16}/></article>})}</div>
+       ? <div className="saved-list list">{history.map(id=>{const m=measures.find(x=>x.id===id); if(!m)return null; return <article className="saved-row" key={id} onClick={()=>onOpen(m)}><MeasureGlyph m={m}/><div><strong>{m.name}</strong><span>{m.category}</span></div><div className="saved-value"><strong>{displayPair(m).US}</strong><span>{displayPair(m).Metric}</span></div><ChevronRight size={16}/></article>})}</div>
        : <div className="empty compact"><List size={26}/><h2>No recent history</h2><p>Recently viewed measurements will appear here.</p></div>)}
  </section>
 }
