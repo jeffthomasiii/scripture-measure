@@ -743,3 +743,122 @@ select{
   .page-hero{padding:15px 15px 14px}
   .page-hero h1{font-size:25px}
 }
+
+
+/* Primary layout consistency and mobile regression fix */
+.mockup-page,
+.convert-page,
+.measures-page,
+.scripture-explorer,
+.saved-page{
+  width:100%;
+  max-width:980px;
+  margin-left:auto;
+  margin-right:auto;
+}
+.scripture-explorer{max-width:980px !important}
+.saved-page{max-width:980px !important}
+.measures-page{max-width:980px !important}
+
+.page-hero .hero-support{
+  margin-top:12px;
+  padding-top:10px;
+  border-top:1px solid var(--line);
+  font-size:12px;
+  line-height:1.5;
+  color:var(--muted);
+  max-width:680px;
+}
+
+.show-all-row{
+  display:flex;
+  justify-content:flex-end;
+  margin:-2px 0 10px;
+}
+.show-all-row button{
+  border:0;
+  background:transparent;
+  color:var(--gold);
+  font-weight:700;
+  padding:5px 0;
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+
+/* Native select arrows are replaced so spacing is consistent across browsers. */
+select{
+  appearance:none;
+  -webkit-appearance:none;
+  -moz-appearance:none;
+  padding-right:44px !important;
+  background-image:
+    linear-gradient(45deg,transparent 50%,#65705b 50%),
+    linear-gradient(135deg,#65705b 50%,transparent 50%);
+  background-position:
+    calc(100% - 18px) 50%,
+    calc(100% - 13px) 50%;
+  background-size:5px 5px,5px 5px;
+  background-repeat:no-repeat;
+}
+[data-theme="dark"] select{
+  background-image:
+    linear-gradient(45deg,transparent 50%,#c4ceb7 50%),
+    linear-gradient(135deg,#c4ceb7 50%,transparent 50%);
+}
+
+/* Active desktop navigation uses gold, not green. */
+.desktop-nav button.active::after{background:var(--gold) !important}
+[data-theme="dark"] .desktop-nav button.active::after{background:var(--gold) !important}
+
+/* Mobile/PWA must never inherit the desktop nav display override. */
+@media(max-width:900px){
+  .desktop-nav{display:none !important}
+  .mobile-nav{display:grid !important}
+
+  main{
+    width:calc(100% - 24px);
+    max-width:none;
+    padding-top:12px;
+  }
+
+  .mockup-page,
+  .convert-page,
+  .measures-page,
+  .scripture-explorer,
+  .saved-page{
+    width:100%;
+    max-width:none !important;
+    margin:0;
+  }
+
+  .page-hero{
+    width:100%;
+  }
+
+  .page-hero .hero-support{
+    font-size:10.5px;
+    margin-top:8px;
+    padding-top:8px;
+    max-width:88%;
+  }
+
+  .show-all-row{
+    justify-content:flex-start;
+    margin:-2px 0 9px;
+  }
+
+  .show-all-row button{
+    font-size:11px;
+  }
+}
+
+/* Keep the four primary pages aligned to the same content rail on desktop. */
+@media(min-width:901px){
+  .mockup-page,
+  .convert-page,
+  .measures-page,
+  .scripture-explorer,
+  .saved-page{
+    max-width:980px !important;
+  }
+}
