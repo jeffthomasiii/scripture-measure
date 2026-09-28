@@ -93,9 +93,9 @@ function Converter({unitSystem,setUnitSystem,onOpen}) {
         </div>
       </div>
 
-      <div className="dual-result">
-        <div><span>US Imperial</span><strong>{us.replace(/^≈\s*/, '')}</strong></div>
-        <div><span>Metric</span><strong>{metric.replace(/^≈\s*/, '')}</strong></div>
+      <div className="single-result">
+        <span>{unitSystem==='US'?'US Imperial':'Metric'}</span>
+        <strong>{(unitSystem==='US'?us:metric).replace(/^≈\s*/, '')}</strong>
       </div>
       <div className="result-notes"><Badge type={m.treatment}/><button className="why-approx" onClick={()=>setShowWhy(!showWhy)}><HelpCircle size={15}/> {m.treatment==='range'?'Why a range?':m.treatment==='contextual'?'Why no fixed value?':m.treatment==='disputed'?'Why uncertain?':m.treatment==='defined'?'How is this defined?':'Why approximate?'}</button></div>
       {showWhy&&<div className="conversion-explanation"><strong>{why.title}</strong><p>{why.body}</p></div>}
@@ -113,7 +113,7 @@ function Measures({onOpen,saved,onSave}) {
  const filtered=useMemo(()=>measures.filter(m=>(cat==='All'||m.category===cat)&&([m.name,m.term,m.transliteration,...(m.aliases||[])].join(' ').toLowerCase().includes(q.toLowerCase()))),[cat,q])
  return <section className="mockup-page measures-page">
    <header className="mockup-heading with-action"><div><h1>Biblical Measures</h1><p>Explore all biblical units, grouped by category.</p></div><ViewToggle view={layout} setView={setLayout}/></header>
-   <div className="mobile-search compact-search"><Search size={17}/><input placeholder="Search measures…" value={q} onChange={e=>setQ(e.target.value)}/></div>
+   <div className="app-search"><Search size={18}/><input placeholder="Search measures…" value={q} onChange={e=>setQ(e.target.value)}/></div>
    <div className="category-filters">{categories.map(category=><CategoryControl key={category} category={category} active={cat===category} onClick={()=>setCat(category)}/>)}</div>
    <div className={'mock-measure-list '+layout}>{filtered.map(m=><article className="mock-measure-row" key={m.id} onClick={()=>onOpen(m)}>
       <MeasureGlyph m={m}/>
@@ -165,7 +165,7 @@ function Scripture({translation,onOpenMeasure,initialReference}) {
  const runSearch=()=>{if(query.trim())setSubmitted(query.trim())}
  return <section className="mockup-page scripture-explorer">
    <header className="mockup-heading"><h1>Find Measurements<br/>in Scripture</h1><p>Search a passage to see the biblical measurements indexed to that reference.</p></header>
-   <div className="scripture-search"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')runSearch()}} placeholder="Genesis 6:15" aria-label="Search Scripture"/><button onClick={runSearch}>Search</button></div>
+   <div className="app-search scripture-search"><Search size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')runSearch()}} placeholder="Genesis 6:15" aria-label="Search Scripture"/><button className="search-submit" onClick={runSearch}>Search</button></div>
    {suggestions.length>0&&<div className="scripture-suggestions">{suggestions.map(row=><button key={row.id} onClick={()=>{setQuery(row.reference);setSubmitted(row.reference)}}>{row.reference}<span>{row.items.length} measurement{row.items.length===1?'':'s'}</span></button>)}</div>}
    {match ? <>
      <article className="passage-card"><h2>{match.reference} <span>({translation})</span></h2>{verseText?<p>“{verseText}”</p>:<p>This reference is indexed to {match.items.length} biblical measurement{match.items.length===1?'':'s'}. Full {translation} verse text will be supplied by the Bible-text layer.</p>}</article>
