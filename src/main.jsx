@@ -44,6 +44,10 @@ function MeasureGlyph({m,size=22}) {
 }
 
 
+function PageHero({eyebrow='Scripture Measure',title,description}) {
+  return <header className="page-hero"><p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p>{description}</p></header>
+}
+
 function useStored(key, initial) {
   const [value,setValue]=useState(()=>localStorage.getItem(key) ?? initial)
   useEffect(()=>localStorage.setItem(key,value),[key,value])
@@ -68,12 +72,13 @@ function Converter({unitSystem,setUnitSystem,onOpen}) {
   const [id,setId]=useState('length.cubit.standard')
   const [qty,setQty]=useState('6')
   const [showWhy,setShowWhy]=useState(false)
-  const m=measures.find(x=>x.id===id)
+  const converterMeasures=measures.filter(x=>x.treatment!=='contextual'&&x.treatment!=='disputed'&&(x.value!=null||x.min!=null))
+  const m=converterMeasures.find(x=>x.id===id)||converterMeasures[0]
   const n=Math.max(0,Number(qty)||0)
   const us=convertMeasure(m,n,'US').text, metric=convertMeasure(m,n,'Metric').text
   const why=conversionExplanation(m)
   return <section className="convert-page mockup-page">
-    <header className="desktop-convert-hero"><p className="eyebrow">Scripture Measure</p><h1>Ancient measures,<br/>made understandable.</h1><p>Convert biblical measurements while preserving the context and uncertainty behind them.</p></header>
+    <PageHero title={<>Ancient measures,<br/>made understandable.</>} description="Convert biblical measurements while preserving the context and uncertainty behind them."/>
     <header className="mockup-heading">
       <h1>Measurement Converter</h1>
       <p>Convert biblical measurements to modern equivalents, with historical context.</p>
@@ -82,7 +87,7 @@ function Converter({unitSystem,setUnitSystem,onOpen}) {
     <div className="converter-card">
       <div className="converter-fields">
         <label>Amount<input inputMode="decimal" value={qty} onChange={e=>setQty(e.target.value)}/></label>
-        <label>Biblical Unit<select value={id} onChange={e=>setId(e.target.value)}>{measures.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+        <label>Biblical Unit<select value={id} onChange={e=>setId(e.target.value)}>{converterMeasures.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
       </div>
 
       <div className="display-pref">
@@ -111,11 +116,13 @@ function Converter({unitSystem,setUnitSystem,onOpen}) {
 function Measures({onOpen,saved,onSave}) {
  const [cat,setCat]=useState('All'),[q,setQ]=useState(''),[layout,setLayout]=useStored('sm.measureLayout','list')
  const filtered=useMemo(()=>measures.filter(m=>(cat==='All'||m.category===cat)&&([m.name,m.term,m.transliteration,...(m.aliases||[])].join(' ').toLowerCase().includes(q.toLowerCase()))),[cat,q])
+ const visible=(cat==='All'&&!q.trim())?filtered.slice(0,layout==='list'?5:6):filtered
  return <section className="mockup-page measures-page">
-   <header className="mockup-heading with-action"><div><h1>Biblical Measures</h1><p>Explore all biblical units, grouped by category.</p></div><ViewToggle view={layout} setView={setLayout}/></header>
+   <PageHero title="Biblical measures, clearly explained." description="Explore ancient biblical units with modern equivalents, pronunciation, context, and Scripture references."/>
+   <header className="mockup-heading with-action"><div><h1>Biblical Measures</h1><p>{cat==='All'&&!q.trim()?('Showing '+visible.length+' of '+filtered.length+'. Choose a category to browse more.'):'Explore all biblical units, grouped by category.'}</p></div><ViewToggle view={layout} setView={setLayout}/></header>
    <div className="app-search"><Search size={18}/><input placeholder="Search measures…" value={q} onChange={e=>setQ(e.target.value)}/></div>
    <div className="category-filters">{categories.map(category=><CategoryControl key={category} category={category} active={cat===category} onClick={()=>setCat(category)}/>)}</div>
-   <div className={'mock-measure-list '+layout}>{filtered.map(m=><article className="mock-measure-row" key={m.id} onClick={()=>onOpen(m)}>
+   <div className={'mock-measure-list '+layout}>{visible.map(m=><article className="mock-measure-row" key={m.id} onClick={()=>onOpen(m)}>
       <MeasureGlyph m={m}/>
       <div className="measure-row-name"><strong>{m.name}</strong><span>{m.category}</span><small>Say: {m.pronunciation}</small></div>
       <div className="measure-row-values"><strong>{displayPair(m).US}</strong><span>{displayPair(m).Metric}</span></div>
@@ -164,7 +171,8 @@ function Scripture({translation,onOpenMeasure,initialReference}) {
    : null
  const runSearch=()=>{if(query.trim())setSubmitted(query.trim())}
  return <section className="mockup-page scripture-explorer">
-   <header className="mockup-heading"><h1>Find Measurements<br/>in Scripture</h1><p>Search a passage to see the biblical measurements indexed to that reference.</p></header>
+   <PageHero title={<>Find measurements<br/>in Scripture.</>} description="Search a passage and see the measurements connected to it, with modern equivalents and context."/>
+   <header className="mockup-heading"><h1>Scripture Search</h1><p>Search a passage to see the biblical measurements indexed to that reference.</p></header>
    <div className="app-search scripture-search"><Search size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')runSearch()}} placeholder="Genesis 6:15" aria-label="Search Scripture"/><button className="search-submit" onClick={runSearch}>Search</button></div>
    {suggestions.length>0&&<div className="scripture-suggestions">{suggestions.map(row=><button key={row.id} onClick={()=>{setQuery(row.reference);setSubmitted(row.reference)}}>{row.reference}<span>{row.items.length} measurement{row.items.length===1?'':'s'}</span></button>)}</div>}
    {match ? <>
@@ -178,6 +186,7 @@ function Saved({saved,history,onOpen,onSave}) {
  const [tab,setTab]=useState('favorites'),[layout,setLayout]=useStored('sm.savedLayout','list')
  const items=measures.filter(m=>saved.includes(m.id))
  return <section className="mockup-page saved-page">
+   <PageHero title="Your study references, kept close." description="Return to saved measurements and recently viewed references without having to find them again."/>
    <header className="mockup-heading with-action"><div><h1>Saved Items</h1><p>Keep useful measurements close at hand.</p></div><ViewToggle view={layout} setView={setLayout}/></header>
    <div className="saved-tabs"><button className={tab==='favorites'?'active':''} onClick={()=>setTab('favorites')}>Favorites</button><button className={tab==='history'?'active':''} onClick={()=>setTab('history')}>History</button></div>
    {tab==='favorites' ? (items.length
