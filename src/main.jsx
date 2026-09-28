@@ -143,7 +143,7 @@ function Detail({m,onBack,onSave,saved,onReference}) {
    {m.relationships?.length>0&&<section className="detail-section">
      <h2>Biblical & Historical Relationships</h2>
      <div className="relationship-list">{m.relationships.map(r=><div key={r}>{r}</div>)}</div>
-   </section>
+   </section>}
    <section className="detail-section">
      <div className="detail-section-head"><h2>Scripture References</h2><span>View All</span></div>
      <div className="reference-list">{m.references.map(r=><button className="reference-row" key={r} onClick={()=>onReference(r)}><BookOpen size={18}/><div><strong>{r}</strong><span>{m.name} measurement</span></div><ChevronRight size={16}/></button>)}</div>
