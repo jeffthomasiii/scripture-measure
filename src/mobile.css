@@ -1,0 +1,31 @@
+/* Dedicated Android shell. Loaded only by the native build. */
+:root{color-scheme:light;--nav-surface:#fffdf7;--active-surface:#dfe5d4;--safe-top:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px));--safe-bottom:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px))}
+:root[data-theme=dark]{color-scheme:dark;--nav-surface:#262b24;--active-surface:#414e39}
+html,body,#root{height:100%;overflow:hidden;overscroll-behavior:none}
+.native-shell{height:100dvh;display:flex;flex-direction:column;background:var(--ivory);color:var(--deep);padding-top:var(--safe-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+.native-toolbar{flex:none;display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;background:var(--ivory);border-bottom:1px solid var(--line)}
+.native-toolbar h1{font:600 22px/1.3 system-ui;margin:0;color:var(--deep)}
+.native-toolbar button{background:none;border:0;color:var(--deep);display:grid;place-items:center;width:48px;height:48px}
+.native-shell .native-content{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;width:100%;max-width:none;margin:0;padding:16px;scroll-padding:20px}
+.native-shell .page-hero,.native-shell .mockup-heading,.native-shell .desktop-convert-hero,.native-shell .compact-back,.native-shell .detail-visual,.native-shell .scripture-visual{display:none!important}
+.native-shell .mockup-page,.native-shell .mockup-settings,.native-shell .mock-detail{width:100%;max-width:720px;margin:0 auto;padding:0}
+.native-shell button,.native-shell input,.native-shell select{min-height:48px;touch-action:manipulation}
+.native-shell input,.native-shell select{font-size:16px}
+.native-shell .converter-fields{display:flex;flex-direction:column;gap:16px}
+.native-shell .converter-card{padding:16px;border-radius:20px;box-shadow:none}
+.native-shell .single-result{padding:20px;border-radius:16px;min-height:100px}
+.native-shell .radio-row{display:flex;gap:8px}
+.native-shell .radio-row button{flex:1;font-size:13px}
+.native-shell .category-filters{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;scrollbar-width:none}
+.native-shell .category-control{flex:none;min-width:60px}
+.native-shell .mock-measure-row,.native-shell .saved-row{min-height:72px;border-radius:12px}
+.native-shell .row-save,.native-shell .save{min-width:48px}
+.native-shell .settings-block{border-radius:16px}
+.native-tabs{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 4px calc(6px + var(--safe-bottom));background:var(--nav-surface);border-top:1px solid var(--line)}
+.native-tabs button{border:0;background:transparent;color:var(--muted);display:flex;align-items:center;flex-direction:column;justify-content:center;gap:4px;min-width:0;font:500 11px system-ui;padding:0}
+.native-tabs .tab-icon{display:grid;place-items:center;width:56px;height:32px;border-radius:20px}
+.native-tabs button.active{color:var(--deep);font-weight:700}
+.native-tabs button.active .tab-icon{background:var(--active-surface)}
+.native-shell.keyboard-open .native-tabs{display:none}
+.native-shell.keyboard-open .native-content{padding-bottom:32px}
+@media(orientation:landscape){.native-toolbar{min-height:48px}.native-tabs{padding-top:2px;padding-bottom:calc(2px + var(--safe-bottom))}}
