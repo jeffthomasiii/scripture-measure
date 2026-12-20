@@ -160,7 +160,7 @@ function Detail({m,onBack,onSave,saved,onReference}) {
    </section>
  </section>
 }
-function Scripture({translation,onOpenMeasure,initialReference}) {
+function Scripture({translation,onOpenMeasure,onConvert,initialReference}) {
  const start=initialReference||'Genesis 6:15'
  const [query,setQuery]=useState(start)
  const [submitted,setSubmitted]=useState(start)
@@ -180,7 +180,7 @@ function Scripture({translation,onOpenMeasure,initialReference}) {
    {suggestions.length>0&&<div className="scripture-suggestions">{suggestions.map(row=><button key={row.id} onClick={()=>{setQuery(row.reference);setSubmitted(row.reference)}}>{row.reference}<span>{row.items.length} measurement{row.items.length===1?'':'s'}</span></button>)}</div>}
    {match ? <>
      <article className="passage-card"><h2>{match.reference} <span>({translation})</span></h2>{verseText?<p>“{verseText}”</p>:<p>This reference is indexed to {match.items.length} biblical measurement{match.items.length===1?'':'s'}. Full {translation} verse text will be supplied by the Bible-text layer.</p>}</article>
-     <section className="passage-measures"><h2>Measurements in this Passage ({match.items.length})</h2>{match.items.map((item,index)=>{const m=measures.find(x=>x.id===item.measureId); if(!m)return null; const pair=item.quantity==null?displayPair(m):{US:convertMeasure(m,item.quantity,'US').text,Metric:convertMeasure(m,item.quantity,'Metric').text}; return <button className="passage-measure-row" key={item.measureId+'-'+index} onClick={()=>onOpenMeasure(m)}><MeasureGlyph m={m}/><div><strong>{item.label||m.name}</strong><span>{item.usage||m.category}</span></div><em>{item.note||`${pair.US} · ${pair.Metric}`}</em><ChevronRight size={17}/></button>})}</section>
+     <section className="passage-measures"><h2>Measurements in this Passage ({match.items.length})</h2>{match.items.map((item,index)=>{const m=measures.find(x=>x.id===item.measureId); if(!m)return null; const pair=item.quantity==null?displayPair(m):{US:convertMeasure(m,item.quantity,'US').text,Metric:convertMeasure(m,item.quantity,'Metric').text}; return <button className="passage-measure-row" key={item.measureId+'-'+index} onClick={()=>onConvert&&item.usage==='payment'&&item.quantity!=null?onConvert(m,item):onOpenMeasure(m)}><MeasureGlyph m={m}/><div><strong>{item.label||m.name}</strong><span>{item.usage||m.category}</span></div><em>{item.note||`${pair.US} · ${pair.Metric}`}</em><ChevronRight size={17}/></button>})}</section>
      <div className="scripture-visual"><Placeholder name={match.reference}/></div>
    </> : <div className="empty compact scripture-empty"><BookOpen size={26}/><h2>No indexed measurement found</h2><p>Try a reference such as Genesis 6:15, Exodus 16:36, Acts 27:28, Matthew 5:41, or John 2:6.</p></div>}
  </section>
