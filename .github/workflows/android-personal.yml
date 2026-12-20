@@ -34,19 +34,21 @@ jobs:
         run: |
           npm install
           npm install --no-save --package-lock=false @capacitor/core@8 @capacitor/android@8 @capacitor/cli@8 @capacitor/app@8 @capacitor/keyboard@8
+      - name: Test context and payment calculations
+        run: node tests/context.test.mjs
       - name: Bundle web application
         run: node scripts/prepare-android.mjs
       - name: Generate Android project
         run: |
           npx cap add android
           npx cap sync android
-          sed -i 's/versionName "1.0"/versionName "0.3.0"/; s/versionCode 1$/versionCode 3/' android/app/build.gradle
+          sed -i 's/versionName "1.0"/versionName "0.4.0"/; s/versionCode 1$/versionCode 4/' android/app/build.gradle
       - name: Assemble debug APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: scripture-measure-android-v0.3.0-debug
+          name: scripture-measure-android-v0.4.0-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

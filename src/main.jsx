@@ -2,7 +2,8 @@ import React, {useEffect, useMemo, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {measures, categories, treatmentLabels} from './data/measures'
 import {convertMeasure, conversionExplanation, displayPair} from './lib/conversion'
-import {findOccurrence, searchOccurrences} from './data/occurrences'
+import {findOccurrence, searchOccurrences, occurrences} from './data/occurrences'
+import {passageFor} from './lib/context'
 import scriptureMeasureLogo from './assets/scripture-measure-logo.png'
 import {ArrowLeftRight, BookOpen, Bookmark, MoreHorizontal, Ruler, Route, Wheat, Droplets, Weight, ScanLine, SquareDashed, Grid2X2, List, Search, Moon, ExternalLink, Info, ChevronRight, HelpCircle, Calculator, Circle} from 'lucide-react'
 import './styles.css'
@@ -22,6 +23,7 @@ const categoryIcons = {
   'Dry Capacity': Wheat,
   'Liquid Capacity': Droplets,
   Weight,
+  Payment: Calculator,
   Contextual: ScanLine,
   Area: SquareDashed,
 }
@@ -134,7 +136,7 @@ function Measures({onOpen,saved,onSave}) {
    </article>)}</div>
  </section>
 }
-function Detail({m,onBack,onSave,saved,onReference}) {
+function Detail({m,onBack,onSave,saved,onReference,onConvert}) {
  return <section className="detail mock-detail">
    <button className="back compact-back" onClick={onBack}>← Back</button>
    <div className="detail-title-row"><div><h1>{m.name}</h1><span>{m.category}</span></div><button className={'save '+(saved?'active':'')} onClick={()=>onSave(m.id)} aria-label="Save"><Bookmark size={20} fill={saved?'currentColor':'none'}/></button></div>
@@ -142,6 +144,7 @@ function Detail({m,onBack,onSave,saved,onReference}) {
    <p className="detail-summary">{m.summary}</p>
    <p className="pronunciation detail-pronunciation">Say: {m.pronunciation} · {m.term} <em>{m.transliteration}</em></p>
    <Badge type={m.treatment}/>
+   {onConvert&&(m.category==='Payment'||!['contextual','disputed'].includes(m.treatment))&&<button className="modern-reference" onClick={()=>onConvert(m,{quantity:1,usage:m.category==='Payment'?'payment':'weight'})}><Calculator size={20}/><strong>Convert and understand this unit</strong><ChevronRight size={18}/></button>}
    <section className="detail-section">
      <h2>Modern Equivalent</h2>
      <div className="equivalent-table">
@@ -166,6 +169,7 @@ function Scripture({translation,onOpenMeasure,onConvert,initialReference}) {
  const [submitted,setSubmitted]=useState(start)
  useEffect(()=>{if(initialReference){setQuery(initialReference);setSubmitted(initialReference)}},[initialReference])
  const match=findOccurrence(submitted)
+ const study=passageFor(match?.reference)
  const suggestions=query.trim() && query!==submitted ? searchOccurrences(query) : []
  const verseText=submitted==='Genesis 6:15'
    ? (translation==='KJV'
@@ -179,10 +183,10 @@ function Scripture({translation,onOpenMeasure,onConvert,initialReference}) {
    <div className="app-search scripture-search"><Search size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')runSearch()}} placeholder="Genesis 6:15" aria-label="Search Scripture"/><button className="search-submit" onClick={runSearch}>Search</button></div>
    {suggestions.length>0&&<div className="scripture-suggestions">{suggestions.map(row=><button key={row.id} onClick={()=>{setQuery(row.reference);setSubmitted(row.reference)}}>{row.reference}<span>{row.items.length} measurement{row.items.length===1?'':'s'}</span></button>)}</div>}
    {match ? <>
-     <article className="passage-card"><h2>{match.reference} <span>({translation})</span></h2>{verseText?<p>“{verseText}”</p>:<p>This reference is indexed to {match.items.length} biblical measurement{match.items.length===1?'':'s'}. Full {translation} verse text will be supplied by the Bible-text layer.</p>}</article>
-     <section className="passage-measures"><h2>Measurements in this Passage ({match.items.length})</h2>{match.items.map((item,index)=>{const m=measures.find(x=>x.id===item.measureId); if(!m)return null; const pair=item.quantity==null?displayPair(m):{US:convertMeasure(m,item.quantity,'US').text,Metric:convertMeasure(m,item.quantity,'Metric').text}; return <button className="passage-measure-row" key={item.measureId+'-'+index} onClick={()=>onConvert&&item.usage==='payment'&&item.quantity!=null?onConvert(m,item):onOpenMeasure(m)}><MeasureGlyph m={m}/><div><strong>{item.label||m.name}</strong><span>{item.usage||m.category}</span></div><em>{item.note||`${pair.US} · ${pair.Metric}`}</em><ChevronRight size={17}/></button>})}</section>
+     <article className="passage-card"><h2>{match.reference}</h2>{study?<><p>{study.context}</p><h3>Why it matters</h3><p>{study.significance}</p><small>Study summary · not a verbatim Bible translation</small></>:<p>This reference is indexed to {match.items.length} biblical measurement{match.items.length===1?'':'s'}. Full {translation} verse text is not yet available.</p>}</article>
+     <section className="passage-measures"><h2>Measurements in this Passage ({match.items.length})</h2>{match.items.map((item,index)=>{const m=measures.find(x=>x.id===item.measureId); if(!m)return null; const pair=item.quantity==null?displayPair(m):{US:convertMeasure(m,item.quantity,'US').text,Metric:convertMeasure(m,item.quantity,'Metric').text}; return <button className="passage-measure-row" key={item.measureId+'-'+index} onClick={()=>onConvert&&item.quantity!=null&&(item.usage==='payment'||!['contextual','disputed'].includes(m.treatment))?onConvert(m,item,match.reference):onOpenMeasure(m)}><MeasureGlyph m={m}/><div><strong>{item.label||m.name}</strong><span>{item.usage||m.category}</span></div><em>{item.note||`${pair.US} · ${pair.Metric}`}</em><ChevronRight size={17}/></button>})}</section>
      <div className="scripture-visual"><Placeholder name={match.reference}/></div>
-   </> : <div className="empty compact scripture-empty"><BookOpen size={26}/><h2>No indexed measurement found</h2><p>Try a reference such as Genesis 6:15, Exodus 16:36, Acts 27:28, Matthew 5:41, or John 2:6.</p></div>}
+   </> : <div className="empty compact scripture-empty"><BookOpen size={26}/><h2>No indexed measurement found</h2><p>Try a reference such as Genesis 6:15, Exodus 16:36, Acts 27:28, Matthew 5:41, John 2:6, or Mark 12:42.</p></div>}
  </section>
 }
 function Saved({saved,history,onOpen,onSave}) {

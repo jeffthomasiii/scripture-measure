@@ -1,6 +1,12 @@
 import {measures} from './measures'
 
 const explicit = {
+  'Matthew 20:2': [{measureId:'money.denarius',quantity:1,usage:'payment',era:'Roman',label:'1 denarius',note:'Agreed daily wage'}],
+  'Matthew 18:28': [{measureId:'money.denarius',quantity:100,usage:'payment',era:'Roman',label:'100 denarii',note:'Debt of a fellow servant'}],
+  'Mark 12:42': [{measureId:'money.lepton',quantity:2,usage:'payment',era:'Roman',label:'2 lepta',note:'Widow’s offering'}],
+  'Exodus 16:16': [{measureId:'dry.omer',quantity:1,usage:'capacity',label:'1 omer per person'}],
+  'Exodus 30:13': [{measureId:'weight.gerah',quantity:10,usage:'payment',metal:'Silver',label:'10 gerahs (half a shekel)'},{measureId:'weight.shekel',quantity:0.5,usage:'payment',metal:'Silver',label:'Half a shekel'}],
+  '1 Samuel 17:5': [{measureId:'weight.shekel',quantity:5000,usage:'weight',label:'5,000 shekels of bronze',note:'Weight of Goliath’s armor'}],
   'Genesis 23:16': [{measureId:'weight.shekel',quantity:400,usage:'payment',metal:'Silver',label:'400 shekels of silver',note:'Purchase of burial property'}],
   'Jeremiah 32:9': [{measureId:'weight.shekel',quantity:17,usage:'payment',metal:'Silver',label:'17 shekels of silver',note:'Purchase of a field'}],
   '2 Samuel 24:24': [{measureId:'weight.shekel',quantity:50,usage:'payment',metal:'Silver',label:'50 shekels of silver',note:'Threshing floor and oxen'}],
@@ -23,7 +29,7 @@ const explicit = {
     {measureId:'length.fathom',quantity:15,usage:'depth',label:'15 fathoms'},
   ],
   'John 2:6': [
-    {measureId:'liquid.metretes',quantity:null,usage:'capacity',label:'Metretes',note:'The jars are described using metretes as their capacity measure.'},
+    {measureId:'liquid.metretes',quantity:12,usage:'capacity',label:'Six jars: lower estimate (12 metretes)'},{measureId:'liquid.metretes',quantity:18,usage:'capacity',label:'Six jars: upper estimate (18 metretes)'},
   ],
   'Matthew 5:41': [
     {measureId:'distance.roman-mile',quantity:1,usage:'distance',label:'1 Roman mile'},

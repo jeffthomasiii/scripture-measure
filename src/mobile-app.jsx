@@ -4,11 +4,13 @@ import {App as NativeApp} from '@capacitor/app'
 import {Keyboard} from '@capacitor/keyboard'
 import {ArrowLeft, Leaf, SlidersHorizontal, Coins} from 'lucide-react'
 import {paymentUnits, usageOptions, paymentEstimate, examplesFor, validNumber, sources as paymentSources} from './lib/payment'
+import {readQuote,needsRefresh,refreshQuote,quoteLabel,DAILY_WAGE,WAGE_BENCHMARK,WAGE_SOURCE} from './lib/market'
+import {practicalComparison,categoryContext} from './lib/context'
 
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString(undefined,{maximumFractionDigits:d}):'—'
-const usd=n=>Number.isFinite(n)?n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}):'—'
+const usd=n=>Number.isFinite(n)?n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:n<10?2:0}):'—'
 function NativeConverter({unitSystem,setUnitSystem,onOpen,onReference,initial}){
- const units=measures.filter(m=>!['contextual','disputed'].includes(m.treatment)&&(m.value!=null||m.min!=null))
+ const units=measures.filter(m=>paymentUnits[m.id]?.paymentOnly||(!['contextual','disputed'].includes(m.treatment)&&(m.value!=null||m.min!=null)))
  const [id,setId]=useState(initial?.measureId||'weight.shekel')
  const [qty,setQty]=useState(String(initial?.quantity??400))
  const [usage,setUsage]=useState(initial ? (initial.usage==='payment'?'Payment':'Weight') : 'Payment')
@@ -17,40 +19,61 @@ function NativeConverter({unitSystem,setUnitSystem,onOpen,onReference,initial}){
  const [silver,setSilver]=useStored('sm.payment.silverUsd','')
  const [gold,setGold]=useStored('sm.payment.goldUsd','')
  const [wage,setWage]=useStored('sm.payment.dailyWageUsd','')
- const m=units.find(x=>x.id===id)||units[0],p=paymentUnits[m.id],isPayment=!!p&&usage==='Payment'
+ const [override,setOverride]=useState(false)
+ const [quotes,setQuotes]=useState(()=>({Silver:readQuote('Silver'),Gold:readQuote('Gold')}))
+ const [quoteStatus,setQuoteStatus]=useState('')
+ const [refreshCount,setRefreshCount]=useState(0)
+ const m=units.find(x=>x.id===id)||units[0],p=paymentUnits[m.id],isPayment=!!p&&(p.paymentOnly||usage==='Payment')
  const standard=p?.standards[standardIndex]||p?.standards[0]
- const price=metal==='Silver'?silver:gold,setPrice=metal==='Silver'?setSilver:setGold
- const result=paymentEstimate(standard,qty,price,wage)
+ const manualPrice=metal==='Silver'?silver:gold,setPrice=metal==='Silver'?setSilver:setGold
+ const q=quotes[metal],usingManual=override&&validNumber(manualPrice)&&Number(manualPrice)>0
+ const price=usingManual?Number(manualPrice):q.price
+ const wageOverride=override&&validNumber(wage)&&Number(wage)>0
+ const result=paymentEstimate(standard,qty,price,wageOverride?Number(wage):DAILY_WAGE)
+ useEffect(()=>{if(!isPayment||standard?.grams==null)return;let alive=true;let controller; const update=()=>{const cached=readQuote(metal);if(!needsRefresh(cached)&&refreshCount===0){setQuotes(old=>({...old,[metal]:cached}));return}if(!navigator.onLine){setQuoteStatus('Offline · using available reference');return}controller?.abort();controller=new AbortController();const c=controller;const timer=setTimeout(()=>c.abort(),8000);setQuoteStatus('Checking for latest quote…');refreshQuote(metal,{signal:c.signal}).then(value=>{if(alive){setQuotes(old=>({...old,[metal]:value}));setQuoteStatus('')}}).catch(()=>{if(alive)setQuoteStatus('Live quote unavailable · using available reference')}).finally(()=>clearTimeout(timer))};update();window.addEventListener('online',update);return()=>{alive=false;controller?.abort();window.removeEventListener('online',update)}},[isPayment,standard?.grams,metal,refreshCount])
  const examples=examplesFor(p,standard,metal)
  const example=examples.find(x=>x.quantity===Number(qty))
+ const selectedReference=initial?.measureId===id&&Number(initial.quantity)===Number(qty)&&((initial.usage==='payment')===isPayment)&&(!isPayment||(!initial.metal||initial.metal===metal)&&(!initial.era||initial.era===standard.era))?initial.reference:null
+ const related=!isPayment&&validNumber(qty)&&occurrences.find(row=>passageFor(row.reference)&&row.items.some(item=>item.measureId===id&&item.usage!=='payment'&&item.quantity===Number(qty)))
+ const reference=selectedReference||example?.reference||related?.reference
+ const study=passageFor(reference)
+ const comparison=practicalComparison(m,qty,isPayment&&standard.grams!=null?result.grams:null)
  const valid=validNumber(qty)
- const changeUnit=value=>{setId(value);setStandardIndex(0);if(!paymentUnits[value])setUsage('Weight')}
+ const changeUnit=value=>{setId(value);setStandardIndex(0);if(paymentUnits[value]?.paymentOnly)setUsage('Payment');else if(!paymentUnits[value])setUsage('Weight')}
  return <section className="modern-page native-converter">
   <h1 className="modern-heading">Convert</h1>
   <div className="modern-fields">
    <label className="modern-field"><span>Amount</span><input type="number" min="0" step="any" inputMode="decimal" value={qty} onChange={e=>setQty(e.target.value)}/></label>
    <label className="modern-field"><span>Unit</span><select value={id} onChange={e=>changeUnit(e.target.value)}>{units.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
-   {p&&<div className="modern-field"><span>Usage</span><div className="modern-segment" aria-label="Usage">{usageOptions(m).map(x=><button key={x} aria-pressed={usage===x} className={usage===x?'active':''} onClick={()=>setUsage(x)}>{x}</button>)}</div></div>}
+   {p&&!p.paymentOnly&&<div className="modern-field"><span>Usage</span><div className="modern-segment" aria-label="Usage">{usageOptions(m).map(x=><button key={x} aria-pressed={usage===x} className={usage===x?'active':''} onClick={()=>setUsage(x)}>{x}</button>)}</div></div>}
    {isPayment&&p.standards.length>1&&<label className="modern-field"><span>Standard</span><select value={standardIndex} onChange={e=>setStandardIndex(Number(e.target.value))}>{p.standards.map((x,i)=><option key={x.name} value={i}>{x.name}</option>)}</select></label>}
    {isPayment&&standard.grams!=null&&<label className="modern-field"><span>Metal</span><select value={metal} onChange={e=>setMetal(e.target.value)}><option>Silver</option><option>Gold</option></select></label>}
    {!isPayment&&<div className="modern-field"><span>Display</span><div className="modern-segment">{['US','Metric'].map(x=><button key={x} aria-pressed={unitSystem===x} className={unitSystem===x?'active':''} onClick={()=>setUnitSystem(x)}>{x}</button>)}</div></div>}
   </div>
   <div className="modern-result" aria-live="polite">
    <span>{isPayment?(standard.grams!=null?metal+' mass':'Historical wage equivalent'):'Modern equivalent'}</span>
-   <strong>{!valid?'—':isPayment?(standard.grams!=null?'≈ '+fmt(result.grams>=1000?result.grams/1000:result.grams,3)+(result.grams>=1000?' kg':' g'):'≈ '+fmt(result.days,0)+' workdays'):convertMeasure(m,Number(qty),unitSystem).text}</strong>
+   <strong>{!valid?'—':isPayment?(standard.grams!=null?'≈ '+fmt(result.grams>=1000?result.grams/1000:result.grams,3)+(result.grams>=1000?' kg':' g'):'≈ '+fmt(result.days,result.days<1?4:0)+' workdays'):convertMeasure(m,Number(qty),unitSystem).text}</strong>
    {isPayment&&standard.grams!=null&&valid&&<small>{fmt(result.troyOunces,3)} troy oz · {standard.name}</small>}
    <small>{isPayment?'Historical estimates vary by era and standard.':m.caveat||'Approximate historical standard.'}</small>
   </div>
-  {isPayment&&<>
-   <section className="modern-section"><h2>Historical context</h2>{example?<button className="modern-reference" onClick={()=>onReference(example.reference)}><BookOpen size={22}/><div><strong>{example.reference}</strong><span>{example.description}</span></div><ChevronRight size={18}/></button>:<p>No verified purchase at this exact amount is indexed. {standard.wageDays?'The wage comparison is based on a monetary estimate.':'Purchasing power varied by place, period and goods.'}</p>}
-   {examples.filter(x=>x!==example).map(x=><button key={x.reference} className="modern-reference" onClick={()=>onReference(x.reference)}><BookOpen size={20}/><div><strong>{x.reference} · {fmt(x.quantity)} {m.name.toLowerCase()}</strong><span>{x.description}</span></div><ChevronRight size={18}/></button>)}
-   </section>
-   <section className="modern-section"><h2>Modern value</h2>
-   {standard.grams!=null?<><label className="modern-field quote-field"><span>{metal} price<br/><small>USD / troy oz</small></span><input type="number" min="0" step="any" inputMode="decimal" placeholder="Enter price" value={price} onChange={e=>setPrice(e.target.value)}/></label><div className="modern-money"><span>Estimated metal value</span><strong>{usd(result.metalValue)}</strong></div><p>Enter a current or dated bullion quote. Saved locally; not a live price. This is not the ancient purchase's present-day buying power.</p><a className="modern-source" href={paymentSources.prices} target="_blank" rel="noreferrer">Check bullion prices <ExternalLink size={16}/></a></>:<><label className="modern-field quote-field"><span>Today's daily pay<br/><small>USD / workday</small></span><input type="number" inputMode="decimal" min="0" step="any" placeholder="Enter wage" value={wage} onChange={e=>setWage(e.target.value)}/></label><div className="modern-money"><span>Illustrative wage equivalent</span><strong>{usd(result.wageValue)}</strong></div><p>Based on a user-entered daily wage and the historical denarius wage analogy (Matthew 20:2). Not a direct exchange rate.</p></>}
-   </section>
-   <details className="modern-method"><summary>Sources &amp; assumptions</summary><p>Hebrew weight estimates: <a href={paymentSources.weights} target="_blank" rel="noreferrer">American Bible Society</a>. Greek mina: <a href={paymentSources.mina} target="_blank" rel="noreferrer">NET note on Luke 19:13</a>. A Greek talent is conventionally reckoned as 60 minas. One troy ounce = 31.1034768 grams. Biblical examples are contextual, not universal exchange rates.</p></details>
-  </>}
-  {!isPayment&&<button className="modern-reference" onClick={()=>onOpen(m)}><MeasureGlyph m={m}/><div><strong>{m.name}</strong><span>{m.summary}</span></div><ChevronRight size={18}/></button>}
+  {valid&&comparison&&<section className="modern-section understanding-card"><h2>Visualize the scale</h2><strong className="context-value">{comparison.value}</strong><p>{comparison.assumption}</p></section>}
+  {isPayment&&<section className="modern-section understanding-card"><h2>Modern monetary equivalent</h2>
+   {standard.grams!=null?<><div className="modern-money"><span>Estimated {metal.toLowerCase()} value (USD)</span><strong>{usd(result.metalValue)}</strong><small>{price.toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2})} per troy oz · {usingManual?'manual override':q.source}</small><small>{usingManual?'User-entered price':quoteLabel(q)}</small></div>
+    {quoteStatus&&<p role="status">{quoteStatus}</p>}
+    <button className="market-refresh" onClick={()=>setRefreshCount(x=>x+1)} disabled={quoteStatus==='Checking for latest quote…'}>Refresh market price</button>
+    <p>Value of the metal itself, assuming pure metal. A reliable modern purchasing-power equivalent is not available for this payment standard.</p>
+    <a className="modern-source" href={usingManual?paymentSources.prices:q.url} target="_blank" rel="noreferrer">Price source <ExternalLink size={16}/></a>
+   </>:<><div className="modern-money"><span>Illustrative U.S. wage equivalent</span><strong>{usd(result.wageValue)}</strong><small>{(wageOverride?Number(wage):DAILY_WAGE).toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2})} per workday · {wageOverride?'manual override':'BLS '+WAGE_BENCHMARK.period}</small></div><p>{wageOverride?'Uses your optional daily-pay assumption.':'Uses U.S. full-time median weekly earnings of $1,232 divided by five workdays.'} The ancient wage analogy is based on Matthew 20:2; not a direct currency exchange or inflation adjustment.</p><a className="modern-source" href={WAGE_SOURCE} target="_blank" rel="noreferrer">Wage source (BLS) <ExternalLink size={16}/></a></>}
+   <details className="advanced-assumptions"><summary>Advanced assumptions</summary><label className="override-toggle"><input type="checkbox" checked={override} onChange={e=>setOverride(e.target.checked)}/> Use my own estimate</label>
+   {override&&<label className="modern-field"><span>{standard.grams!=null?'USD / troy oz':'USD / workday'}</span><input type="number" min="0" step="any" inputMode="decimal" placeholder="Enter optional value" value={standard.grams!=null?manualPrice:wage} onChange={e=>(standard.grams!=null?setPrice:setWage)(e.target.value)}/></label>}</details>
+  </section>}
+  <section className="modern-section understanding-card"><h2>{selectedReference?'Historical context':study?'Related biblical example':'Historical context'}</h2>
+    {study?<><button className="modern-reference" onClick={()=>onReference(reference)}><BookOpen size={22}/><div><strong>{reference}</strong><span>{study.context}</span></div><ChevronRight size={18}/></button><h3>Why it matters</h3><p>{study.significance}</p>{isPayment&&reference==='Matthew 18:24'&&<p>The two debts in the parable differ by about 600,000 to one, using 6,000 denarii per talent.</p>}</>:<><p>{m.summary}</p><p>{categoryContext[m.category]}</p>{isPayment&&<p>No verified passage at this exact amount is indexed. The examples below illustrate historical uses, not equivalent prices.</p>}</>}
+    {isPayment&&examples.filter(x=>x.reference!==reference).map(x=><button key={x.reference} className="modern-reference" onClick={()=>onReference(x.reference)}><BookOpen size={20}/><div><strong>{x.reference} · {fmt(x.quantity)} {m.name.toLowerCase()}</strong><span>{x.description}</span></div><ChevronRight size={18}/></button>)}
+    {!isPayment&&<button className="modern-reference" onClick={()=>onOpen(m)}><MeasureGlyph m={m}/><div><strong>{m.name}</strong><span>Explore related Scripture and historical standards</span></div><ChevronRight size={18}/></button>}
+  </section>
+  {isPayment&&<details className="modern-method"><summary>Sources &amp; assumptions</summary><p>Hebrew weights: <a href={paymentSources.weights} target="_blank" rel="noreferrer">American Bible Society</a>. Greek mina: <a href={paymentSources.mina} target="_blank" rel="noreferrer">Luke 19:13 NET note</a>. Talent: <a href={paymentSources.talent} target="_blank" rel="noreferrer">Matthew 18:24 NET note</a>. Lepton: <a href={paymentSources.lepton} target="_blank" rel="noreferrer">Mark 12:42 NET note</a>. One troy ounce = 31.1034768 grams. Purchasing power varies with era, place and goods. Where the evidence is insufficient, the app does not invent a modern equivalent.</p></details>}
+
  </section>
 }
 function NativeMore({unitSystem,setUnitSystem,translation,setTranslation}){
@@ -63,7 +86,7 @@ function NativeMore({unitSystem,setUnitSystem,translation,setTranslation}){
  {row('units','Measurement defaults',Ruler,<label>Display units<select value={unitSystem} onChange={e=>setUnitSystem(e.target.value)}><option value="US">US Imperial</option><option value="Metric">Metric</option></select></label>)}
  {row('translation','Bible translation',BookOpen,<label>Translation<select value={translation} onChange={e=>setTranslation(e.target.value)}>{['BSB','WEB','KJV','ASV'].map(t=><option key={t}>{t}</option>)}</select></label>)}
  {row('sources','Sources & methodology',Info,<><p>Measurements are historical estimates. Payment uses period-specific standards; modern metal or wage estimates are not ancient purchasing power.</p><a href={paymentSources.weights} target="_blank" rel="noreferrer">American Bible Society — weights and measures</a></>)}
- {row('about','About Scripture Measure',Info,<p>Ancient measures. Modern understanding. Android testing edition 0.3.0.</p>)}
+ {row('about','About Scripture Measure',Info,<p>Ancient measures. Modern understanding. Android testing edition 0.4.0.</p>)}
  <div className="parent-brand"><div className="parent-identity"><Leaf size={30}/><span>Just a Thought</span></div><small>A project by Just a Thought</small><a className="modern-reference" href="https://justathoughtblog.org/" target="_blank" rel="noreferrer"><div><strong>Visit Just a Thought</strong><span>justathoughtblog.org</span></div><ExternalLink size={20}/></a></div>
  </section>
 }
@@ -98,13 +121,13 @@ function MobileApp(){
   add(Keyboard.addListener('keyboardDidHide',()=>setKeyboard(false)))
   return()=>{disposed=true;handles.forEach(h=>h.remove())}
  },[stack])
- const openConversion=(m,item)=>{setStack(s=>[...s,{view:'converter',conversion:{...item,measureId:m.id}}]);scroll()}
+ const openConversion=(m,item,reference)=>{setStack(s=>[...s,{view:'converter',conversion:{...item,measureId:m.id,reference}}]);scroll()}
  return <div className={'native-shell'+(keyboard?' keyboard-open':'')} data-appearance={appearance}>
  <header className="native-toolbar">{stack.length>1&&<button aria-label="Go back" onClick={back}><ArrowLeft size={24}/></button>}<img className="native-brand-logo" src={scriptureMeasureLogo} alt="Scripture Measure — Ancient measures. Modern understanding."/></header>
  <main className="native-content" key={view+ (current.detail?.id||current.reference||'')}>
  {view==='converter'&&<NativeConverter unitSystem={unitSystem} setUnitSystem={setUnitSystem} onOpen={open} onReference={openReference} key={current.conversion?current.conversion.measureId+'-'+current.conversion.quantity:'default'} initial={current.conversion}/>}
  {view==='measures'&&<Measures onOpen={open} saved={saved} onSave={toggle}/>}
- {view==='detail'&&<Detail m={current.detail} onBack={back} onSave={toggle} saved={saved.includes(current.detail.id)} onReference={openReference}/>}
+ {view==='detail'&&<Detail m={current.detail} onBack={back} onSave={toggle} saved={saved.includes(current.detail.id)} onReference={openReference} onConvert={openConversion}/>}
  {view==='scripture'&&<Scripture translation={translation} onOpenMeasure={open} onConvert={openConversion} initialReference={current.reference||'Genesis 6:15'}/>}
  {view==='saved'&&<Saved saved={saved} history={history} onOpen={open} onSave={toggle}/>}
  {view==='settings'&&<NativeMore unitSystem={unitSystem} setUnitSystem={setUnitSystem} translation={translation} setTranslation={setTranslation}/>}
