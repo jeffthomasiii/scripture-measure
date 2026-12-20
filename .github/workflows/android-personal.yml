@@ -6,8 +6,8 @@ on:
 permissions:
   contents: read
 env:
-  ANDROID_VERSION: '0.5.0'
-  ANDROID_VERSION_CODE: '5'
+  ANDROID_VERSION: '0.5.1'
+  ANDROID_VERSION_CODE: '6'
 jobs:
   android:
     runs-on: ubuntu-24.04
@@ -37,10 +37,11 @@ jobs:
         run: |
           npm install
           npm install --no-save --package-lock=false @capacitor/core@8 @capacitor/android@8 @capacitor/cli@8 @capacitor/app@8 @capacitor/keyboard@8
-      - name: Test context and payment calculations
+      - name: Test context, payment calculations and themes
         run: |
           node tests/context.test.mjs
           node tests/payment-summary.test.mjs
+          node tests/theme.test.mjs
       - name: Bundle web application
         run: node scripts/prepare-android.mjs
       - name: Generate Android project
@@ -53,14 +54,15 @@ jobs:
       - name: Assemble debug APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
-      - name: Verify packaged payment interface
+      - name: Verify packaged payment interface and theme
         shell: bash
         run: |
           set -euo pipefail
           unzip -p android/app/build/outputs/apk/debug/app-debug.apk 'assets/public/assets/*.js' > /tmp/packaged-js.txt
           grep -Fq 'What it meant then' /tmp/packaged-js.txt
           grep -Fq 'How this estimate was calculated' /tmp/packaged-js.txt
-          grep -Fq 'Android v0.5.0' /tmp/packaged-js.txt
+          grep -Fq 'Android v0.5.1' /tmp/packaged-js.txt
+          grep -Fq 'native-select-chevron' /tmp/packaged-js.txt
           if grep -Fq 'Use my own estimate' /tmp/packaged-js.txt; then echo 'Outdated manual payment controls found'; exit 1; fi
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
@@ -101,6 +103,6 @@ jobs:
           gh release create "$TAG" release/*.apk release/SHA256SUMS.txt \
             --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "Scripture Measure Android v${ANDROID_VERSION} (build ${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT})" \
-            --notes "Personal Android testing build (debug signed, not a Play Store release). Automated context and payment tests passed. Download the APK under Assets and install it directly. If Android reports a signing mismatch, back up saved data before removing the previous build. Source commit: $GITHUB_SHA. Build: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            --notes "Personal Android testing build (debug signed, not a Play Store release). Automated context, payment and theme tests passed. Download the APK under Assets and install it directly. If Android reports a signing mismatch, back up saved data before removing the previous build. Source commit: $GITHUB_SHA. Build: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           echo "### Android APK release" >> "$GITHUB_STEP_SUMMARY"
           echo "[Download the APK](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/${TAG}/Scripture-Measure-v${ANDROID_VERSION}.apk)" >> "$GITHUB_STEP_SUMMARY"

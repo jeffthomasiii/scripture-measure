@@ -38,7 +38,7 @@ html,body,#root{height:100%;overflow:hidden;overscroll-behavior:none}
 .native-toolbar .native-brand-logo{width:min(300px,78%);height:auto;max-height:54px;object-fit:contain}
 .native-toolbar button{position:absolute;left:4px;z-index:1}
 .native-toolbar:has(button) .native-brand-logo{width:min(275px,70%)}
-[data-theme=dark] .native-brand-logo{background:#f8f5ed;border-radius:5px;padding:4px}
+[data-theme=dark] .native-brand-logo{background:transparent;border-radius:0;padding:0;filter:brightness(0) invert(92%)}
 .native-shell .native-content{padding:12px 16px 24px}
 .native-shell .mockup-heading{display:flex!important;align-items:center;justify-content:space-between;margin:0 0 16px}
 .native-shell .mockup-heading p{display:none}
@@ -131,3 +131,62 @@ html,body,#root{height:100%;overflow:hidden;overscroll-behavior:none}
 .payment-source p,.payment-extra{font-size:13px;line-height:1.5;color:var(--muted)}
 .payment-source a{color:var(--olive)}
 .build-version{margin:-8px 0 14px;font-size:12px;color:var(--muted)}
+
+/* v0.5.1 — Android light/dark control and contrast normalization.
+   Explicit longhands prevent the shared CSS dark-mode background shorthand
+   from resetting select arrow size, repeat and position. */
+.native-shell{color-scheme:light;--control-bg:#fffdf8;--control-border:#b5b6a6;--control-text:#22251d;--control-muted:#62655a;--selected-bg:#59633c;--selected-text:#ffffff;--focus-ring:#8d753f}
+[data-theme=dark] .native-shell{color-scheme:dark;--ivory:#171d18;--paper:#252e26;--deep:#f0f3eb;--muted:#c0c9bc;--line:#475348;--olive:#c2d0ad;--control-bg:#202821;--control-border:#657261;--control-text:#f0f3eb;--control-muted:#b7c2b4;--selected-bg:#435633;--selected-text:#ffffff;--focus-ring:#d7bc7a}
+.native-shell .native-select-wrap{position:relative;display:block;min-width:0;width:100%}
+.native-shell .native-select-wrap select,
+.native-shell .modern-field input{
+ appearance:none;-webkit-appearance:none;
+ background-color:var(--control-bg);background-image:none;background-repeat:no-repeat;
+ color:var(--control-text);border:1px solid var(--control-border);border-radius:10px;
+ box-shadow:none;min-height:48px;width:100%;margin:0;padding:11px 12px;font-size:16px;line-height:1.35
+}
+.native-shell .native-select-wrap select{padding-right:38px!important;text-overflow:ellipsis}
+.native-shell .native-select-wrap option{background:var(--control-bg);color:var(--control-text)}
+.native-shell .native-select-chevron{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--control-muted);height:19px;width:19px}
+.native-shell .more-panel .native-select-wrap{margin-top:8px}
+.native-shell .more-panel label{display:block;color:var(--deep)}
+.native-shell .app-search{border-color:var(--control-border);background:var(--control-bg);color:var(--control-text)}
+.native-shell .app-search input{background:transparent;box-shadow:none;border:0;color:var(--control-text)}
+.native-shell input::placeholder{color:var(--control-muted);opacity:1}
+.native-shell .app-search:focus-within{outline:2px solid var(--focus-ring);outline-offset:2px}
+.native-shell :is(button,input,select,a,summary):focus-visible{outline:2px solid var(--focus-ring);outline-offset:3px}
+.native-shell .modern-segment{border-color:var(--control-border);background:var(--control-bg)}
+.native-shell .modern-segment button{color:var(--control-text)}
+.native-shell .modern-segment button.active,
+.native-shell .saved-tabs button.active,
+.native-shell .view-toggle button.active,
+.native-shell .native-tabs button.active,
+.native-shell .search-submit{background:var(--selected-bg);border-color:var(--selected-bg);color:var(--selected-text)}
+.native-shell .saved-tabs button,
+.native-shell .view-toggle{border-color:var(--control-border)}
+.native-shell .saved-tabs button:not(.active),
+.native-shell .view-toggle button:not(.active){background:var(--paper);color:var(--muted)}
+.native-shell .native-tabs button:not(.active){color:var(--muted)}
+.native-shell .native-tabs .tab-icon{color:inherit}
+.native-shell .category-filters{gap:7px;padding:3px 0 9px;margin-bottom:12px;border-bottom:1px solid var(--line);scrollbar-width:none}
+.native-shell .category-control{min-width:0;min-height:46px;padding:8px 10px;border:1px solid var(--control-border);border-radius:9px;gap:6px;background:var(--paper);color:var(--control-text);margin:0}
+.native-shell .category-control span{display:inline;font-size:12px;font-weight:600}
+.native-shell .category-control.active{background:var(--selected-bg);color:var(--selected-text);border-color:var(--selected-bg)}
+.native-shell .category-control svg{flex:none;width:16px;height:16px}
+.native-shell .measure-row-name,.native-shell .measure-row-values,.native-shell .saved-row>div{min-width:0;overflow-wrap:anywhere}
+.native-shell .mock-measure-list.list .mock-measure-row,
+.native-shell .saved-list.list .saved-row{grid-template-columns:auto minmax(0,1fr) minmax(0,45%) auto;gap:8px}
+.native-shell .mock-measure-list.grid .row-save{position:static;opacity:1;pointer-events:auto;min-height:44px}
+.native-shell .row-save{color:var(--muted)}
+.native-shell .row-save.active{color:var(--gold)}
+.native-shell .mock-measure-list.grid .mock-measure-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:6px}
+.native-shell .mock-measure-list.grid .measure-row-values{grid-column:1/-1}
+.native-shell .mock-measure-list.grid .row-save{min-width:32px}
+@media(max-width:380px){.native-shell .mock-measure-list.grid .mock-measure-row{grid-template-columns:minmax(0,1fr) auto}.native-shell .mock-measure-list.grid .measure-glyph{display:none}}
+.native-shell .mockup-heading.with-action{gap:10px}
+.native-shell .mockup-heading.with-action>div:first-child{min-width:0}
+.native-shell .view-toggle button{min-width:44px}
+.native-shell .modern-reference,.native-shell .understanding-card,.native-shell .payment-summary{border-color:var(--line)}
+[data-theme=dark] .native-shell .payment-headline,[data-theme=dark] .native-shell .modern-result{background:#33442f;color:#f0f3eb}
+[data-theme=dark] .native-shell .parent-brand{background:var(--paper)}
+[data-theme=dark] .native-shell .native-tabs{background:var(--paper)}

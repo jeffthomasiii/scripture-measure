@@ -2,7 +2,7 @@ import './mobile.css'
 import {Capacitor} from '@capacitor/core'
 import {App as NativeApp} from '@capacitor/app'
 import {Keyboard} from '@capacitor/keyboard'
-import {ArrowLeft, Leaf, SlidersHorizontal, Coins} from 'lucide-react'
+import {ArrowLeft, Leaf, SlidersHorizontal, Coins, ChevronDown} from 'lucide-react'
 import {paymentUnits, usageOptions, paymentEstimate, examplesFor, validNumber, sources as paymentSources} from './lib/payment'
 import {readQuote,needsRefresh,refreshQuote,quoteLabel,DAILY_WAGE,WAGE_BENCHMARK,WAGE_SOURCE} from './lib/market'
 import {practicalComparison,categoryContext} from './lib/context'
@@ -10,6 +10,7 @@ import {ModernPaymentSummary} from './payment-summary'
 
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString(undefined,{maximumFractionDigits:d}):'—'
 const usd=n=>Number.isFinite(n)?n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:n<10?2:0}):'—'
+function NativeSelect({children,...props}){return <span className="native-select-wrap"><select {...props}>{children}</select><ChevronDown className="native-select-chevron" size={19} aria-hidden="true"/></span>}
 function NativeConverter({unitSystem,setUnitSystem,onOpen,onReference,initial}){
  const units=measures.filter(m=>paymentUnits[m.id]?.paymentOnly||(!['contextual','disputed'].includes(m.treatment)&&(m.value!=null||m.min!=null)))
  const [id,setId]=useState(initial?.measureId||'weight.shekel')
@@ -54,10 +55,10 @@ function NativeConverter({unitSystem,setUnitSystem,onOpen,onReference,initial}){
   <h1 className="modern-heading">Convert</h1>
   <div className="modern-fields">
    <label className="modern-field"><span>Amount</span><input type="number" min="0" step="any" inputMode="decimal" value={qty} onChange={e=>setQty(e.target.value)}/></label>
-   <label className="modern-field"><span>Unit</span><select value={id} onChange={e=>changeUnit(e.target.value)}>{units.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+   <label className="modern-field"><span>Unit</span><NativeSelect value={id} onChange={e=>changeUnit(e.target.value)}>{units.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</NativeSelect></label>
    {p&&!p.paymentOnly&&<div className="modern-field"><span>Usage</span><div className="modern-segment" aria-label="Usage">{usageOptions(m).map(x=><button key={x} aria-pressed={usage===x} className={usage===x?'active':''} onClick={()=>setUsage(x)}>{x}</button>)}</div></div>}
-   {isPayment&&p.standards.length>1&&<label className="modern-field"><span>Standard</span><select value={standardIndex} onChange={e=>setStandardIndex(Number(e.target.value))}>{p.standards.map((x,i)=><option key={x.name} value={i}>{x.name}</option>)}</select></label>}
-   {isPayment&&standard.grams!=null&&<label className="modern-field"><span>Metal</span><select value={metal} onChange={e=>setMetal(e.target.value)}><option>Silver</option><option>Gold</option></select></label>}
+   {isPayment&&p.standards.length>1&&<label className="modern-field"><span>Standard</span><NativeSelect value={standardIndex} onChange={e=>setStandardIndex(Number(e.target.value))}>{p.standards.map((x,i)=><option key={x.name} value={i}>{x.name}</option>)}</NativeSelect></label>}
+   {isPayment&&standard.grams!=null&&<label className="modern-field"><span>Metal</span><NativeSelect value={metal} onChange={e=>setMetal(e.target.value)}><option>Silver</option><option>Gold</option></NativeSelect></label>}
    {!isPayment&&<div className="modern-field"><span>Display</span><div className="modern-segment">{['US','Metric'].map(x=><button key={x} aria-pressed={unitSystem===x} className={unitSystem===x?'active':''} onClick={()=>setUnitSystem(x)}>{x}</button>)}</div></div>}
   </div>
   {isPayment?<><ModernPaymentSummary valid={valid} result={result} standard={standard} metal={metal} quote={q} quoteDescription={quoteLabel(q)} quoteStatus={quoteStatus} dailyWage={DAILY_WAGE} wagePeriod={WAGE_BENCHMARK.period} wageSource={WAGE_SOURCE} study={study} reference={reference} onReference={onReference} comparison={comparison}/>
@@ -75,17 +76,15 @@ function NativeConverter({unitSystem,setUnitSystem,onOpen,onReference,initial}){
 
  </section>
 }
-function NativeMore({unitSystem,setUnitSystem,translation,setTranslation}){
- const [appearance,setAppearance]=useStored('sm.appearance','system')
+function NativeMore({unitSystem,setUnitSystem,translation,setTranslation,appearance,setAppearance}){
  const [section,setSection]=useState('')
- useEffect(()=>{const media=window.matchMedia('(prefers-color-scheme: dark)');const apply=()=>document.documentElement.dataset.theme=appearance==='system'?(media.matches?'dark':'light'):appearance;apply();media.addEventListener('change',apply);return()=>media.removeEventListener('change',apply)},[appearance])
  const row=(id,label,Icon,children)=><div className="more-item"><button className="modern-reference more-row" aria-expanded={section===id} onClick={()=>setSection(section===id?'':id)}><Icon size={22}/><strong>{label}</strong><ChevronRight size={18}/></button>{section===id&&<div className="more-panel">{children}</div>}</div>
- return <section className="modern-page"><h1 className="modern-heading">More</h1><p className="build-version">Android v0.5.0</p>
- {row('appearance','Preferences',SlidersHorizontal,<label>Appearance<select value={appearance} onChange={e=>setAppearance(e.target.value)}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>)}
- {row('units','Measurement defaults',Ruler,<label>Display units<select value={unitSystem} onChange={e=>setUnitSystem(e.target.value)}><option value="US">US Imperial</option><option value="Metric">Metric</option></select></label>)}
- {row('translation','Bible translation',BookOpen,<label>Translation<select value={translation} onChange={e=>setTranslation(e.target.value)}>{['BSB','WEB','KJV','ASV'].map(t=><option key={t}>{t}</option>)}</select></label>)}
+ return <section className="modern-page"><h1 className="modern-heading">More</h1><p className="build-version">Android v0.5.1</p>
+ {row('appearance','Preferences',SlidersHorizontal,<label>Appearance<NativeSelect value={appearance} onChange={e=>setAppearance(e.target.value)}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></NativeSelect></label>)}
+ {row('units','Measurement defaults',Ruler,<label>Display units<NativeSelect value={unitSystem} onChange={e=>setUnitSystem(e.target.value)}><option value="US">US Imperial</option><option value="Metric">Metric</option></NativeSelect></label>)}
+ {row('translation','Bible translation',BookOpen,<label>Translation<NativeSelect value={translation} onChange={e=>setTranslation(e.target.value)}>{['BSB','WEB','KJV','ASV'].map(t=><option key={t}>{t}</option>)}</NativeSelect></label>)}
  {row('sources','Sources & methodology',Info,<><p>Measurements are historical estimates. Payment uses period-specific standards; modern metal or wage estimates are not ancient purchasing power.</p><a href={paymentSources.weights} target="_blank" rel="noreferrer">American Bible Society — weights and measures</a></>)}
- {row('about','About Scripture Measure',Info,<p>Ancient measures. Modern understanding. Android testing edition 0.5.0. Modern Value redesigned — automatic estimates, historical impact and physical equivalent.</p>)}
+ {row('about','About Scripture Measure',Info,<p>Ancient measures. Modern understanding. Android testing edition 0.5.1. Modern Value redesigned — automatic estimates, historical impact and physical equivalent.</p>)}
  <div className="parent-brand"><div className="parent-identity"><Leaf size={30}/><span>Just a Thought</span></div><small>A project by Just a Thought</small><a className="modern-reference" href="https://justathoughtblog.org/" target="_blank" rel="noreferrer"><div><strong>Visit Just a Thought</strong><span>justathoughtblog.org</span></div><ExternalLink size={20}/></a></div>
  </section>
 }
@@ -95,7 +94,7 @@ function MobileApp(){
  const [unitSystem,setUnitSystem]=useStored('sm.units','US'),[translation,setTranslation]=useStored('sm.translation','BSB')
  const [savedRaw,setSavedRaw]=useStored('sm.saved','[]'),[historyRaw,setHistoryRaw]=useStored('sm.history','[]')
  const [keyboard,setKeyboard]=useState(false)
- const [appearance,setAppearance]=useState(()=>localStorage.getItem('sm.appearance')||'system')
+ const [appearance,setAppearance]=useStored('sm.appearance','system')
  let saved=[],history=[];try{saved=JSON.parse(savedRaw)}catch{};try{history=JSON.parse(historyRaw)}catch{}
  const scroll=()=>document.querySelector('.native-content')?.scrollTo(0,0)
  const back=()=>{setStack(s=>s.length>1?s.slice(0,-1):s[0].view==='converter'?s:[{view:'converter'}]);scroll()}
@@ -105,12 +104,10 @@ function MobileApp(){
  const toggle=id=>setSavedRaw(JSON.stringify(saved.includes(id)?saved.filter(x=>x!==id):[...saved,id]))
  useEffect(()=>{
   const media=window.matchMedia('(prefers-color-scheme: dark)')
-  const apply=()=>{const a=localStorage.getItem('sm.appearance')||'system';setAppearance(a);document.documentElement.dataset.theme=a==='system'?(media.matches?'dark':'light'):a}
+  const apply=()=>{document.documentElement.dataset.theme=appearance==='system'?(media.matches?'dark':'light'):appearance}
   apply();media.addEventListener('change',apply)
-  const observer=new MutationObserver(()=>{const a=localStorage.getItem('sm.appearance')||'system';setAppearance(a)})
-  observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})
-  return()=>{media.removeEventListener('change',apply);observer.disconnect()}
- },[])
+  return()=>media.removeEventListener('change',apply)
+ },[appearance])
  useEffect(()=>{
   if(!Capacitor.isNativePlatform())return
   let disposed=false;const handles=[]
@@ -129,7 +126,7 @@ function MobileApp(){
  {view==='detail'&&<Detail m={current.detail} onBack={back} onSave={toggle} saved={saved.includes(current.detail.id)} onReference={openReference} onConvert={openConversion}/>}
  {view==='scripture'&&<Scripture translation={translation} onOpenMeasure={open} onConvert={openConversion} initialReference={current.reference||'Genesis 6:15'}/>}
  {view==='saved'&&<Saved saved={saved} history={history} onOpen={open} onSave={toggle}/>}
- {view==='settings'&&<NativeMore unitSystem={unitSystem} setUnitSystem={setUnitSystem} translation={translation} setTranslation={setTranslation}/>}
+ {view==='settings'&&<NativeMore unitSystem={unitSystem} setUnitSystem={setUnitSystem} translation={translation} setTranslation={setTranslation} appearance={appearance} setAppearance={setAppearance}/>}
  </main>
  <nav className="native-tabs" aria-label="Main navigation">{nav.map(([id,label,Icon])=><button key={id} className={stack[0].view===id?'active':''} aria-current={stack[0].view===id?'page':undefined} onClick={()=>navigate(id)}><span className="tab-icon"><Icon size={22}/></span><span>{label}</span></button>)}</nav>
  </div>

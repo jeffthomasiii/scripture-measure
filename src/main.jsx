@@ -30,7 +30,7 @@ const categoryIcons = {
 
 function CategoryControl({category,active,onClick}) {
   const Icon=categoryIcons[category] || Grid2X2
-  return <button className={'category-control '+(active?'active':'')} onClick={onClick} title={category} aria-label={category}><Icon size={18}/><span>{category}</span></button>
+  return <button className={'category-control '+(active?'active':'')} onClick={onClick} title={category} aria-label={category} aria-pressed={active}><Icon size={18}/><span>{category}</span></button>
 }
 
 function ViewToggle({view,setView}) {
@@ -130,7 +130,7 @@ function Measures({onOpen,saved,onSave}) {
    <div className={'mock-measure-list '+layout}>{visible.map(m=><article className="mock-measure-row" key={m.id} onClick={()=>onOpen(m)}>
       <MeasureGlyph m={m}/>
       <div className="measure-row-name"><strong>{m.name}</strong><span>{m.category}</span><small>Say: {m.pronunciation}</small></div>
-      <div className="measure-row-values"><strong>{displayPair(m).US}</strong><span>{displayPair(m).Metric}</span></div>
+      <div className="measure-row-values"><strong>{displayPair(m).US}</strong>{displayPair(m).US!==displayPair(m).Metric&&<span>{displayPair(m).Metric}</span>}</div>
       <button className={'row-save '+(saved.includes(m.id)?'active':'')} onClick={e=>{e.stopPropagation();onSave(m.id)}} aria-label="Save"><Bookmark size={16} fill={saved.includes(m.id)?'currentColor':'none'}/></button>
       <ChevronRight className="row-chevron" size={17}/>
    </article>)}</div>
@@ -197,10 +197,10 @@ function Saved({saved,history,onOpen,onSave}) {
    <header className="mockup-heading with-action"><div><h1>Saved Items</h1><p>Keep useful measurements close at hand.</p></div><ViewToggle view={layout} setView={setLayout}/></header>
    <div className="saved-tabs"><button className={tab==='favorites'?'active':''} onClick={()=>setTab('favorites')}>Favorites</button><button className={tab==='history'?'active':''} onClick={()=>setTab('history')}>History</button></div>
    {tab==='favorites' ? (items.length
-     ? <div className={'saved-list '+layout}>{items.map(m=><article className="saved-row" key={m.id} onClick={()=>onOpen(m)}><MeasureGlyph m={m}/><div><strong>{m.name}</strong><span>{m.category}</span></div><div className="saved-value"><strong>{displayPair(m).US}</strong><span>{displayPair(m).Metric}</span></div><button onClick={e=>{e.stopPropagation();onSave(m.id)}} aria-label="Remove saved item"><Bookmark size={17} fill="currentColor"/></button><ChevronRight size={16}/></article>)}</div>
+     ? <div className={'saved-list '+layout}>{items.map(m=><article className="saved-row" key={m.id} onClick={()=>onOpen(m)}><MeasureGlyph m={m}/><div><strong>{m.name}</strong><span>{m.category}</span></div><div className="saved-value"><strong>{displayPair(m).US}</strong>{displayPair(m).US!==displayPair(m).Metric&&<span>{displayPair(m).Metric}</span>}</div><button onClick={e=>{e.stopPropagation();onSave(m.id)}} aria-label="Remove saved item"><Bookmark size={17} fill="currentColor"/></button><ChevronRight size={16}/></article>)}</div>
      : <div className="empty compact"><Bookmark size={26}/><h2>Nothing saved yet</h2><p>Bookmark a measure to keep it here.</p></div>)
      : (history.length
-       ? <div className="saved-list list">{history.map(id=>{const m=measures.find(x=>x.id===id); if(!m)return null; return <article className="saved-row" key={id} onClick={()=>onOpen(m)}><MeasureGlyph m={m}/><div><strong>{m.name}</strong><span>{m.category}</span></div><div className="saved-value"><strong>{displayPair(m).US}</strong><span>{displayPair(m).Metric}</span></div><ChevronRight size={16}/></article>})}</div>
+       ? <div className="saved-list list">{history.map(id=>{const m=measures.find(x=>x.id===id); if(!m)return null; return <article className="saved-row" key={id} onClick={()=>onOpen(m)}><MeasureGlyph m={m}/><div><strong>{m.name}</strong><span>{m.category}</span></div><div className="saved-value"><strong>{displayPair(m).US}</strong>{displayPair(m).US!==displayPair(m).Metric&&<span>{displayPair(m).Metric}</span>}</div><ChevronRight size={16}/></article>})}</div>
        : <div className="empty compact"><List size={26}/><h2>No recent history</h2><p>Recently viewed measurements will appear here.</p></div>)}
  </section>
 }

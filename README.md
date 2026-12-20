@@ -14,8 +14,9 @@ A biblical measurement and study-context tool from [Just a Thought](https://just
 - `SHA256SUMS.txt` contains the SHA-256 digest for the installer.
 - The [Android development branch](https://github.com/jeffthomasiii/scripture-measure/tree/feature/native-mobile) is the source of the testing builds. Its successful APK workflow publishes a new versioned testing prerelease and a direct download link in the workflow summary. Releases remain available independently of the temporary Actions artifacts.
 
-## Android testing edition: v0.5.0
+## Android testing edition: v0.5.1
 
+- Corrected light, dark and system appearance: theme-aware dropdowns with fixed chevrons, consistent control contrast, a transparent light-on-dark Scripture Measure logo, labeled measure filters, and unduplicated payment descriptions. Theme regression checks run before packaging.
 - Modern Utility interface with Scripture Measure branding and five tabs: Convert, Measures, Scripture, Saved, More.
 - Context-aware weight and payment selections, including Hebrew/Greek monetary standards and the denarius and lepton.
 - Redesigned value-first Payment result: automatic dollar estimate, historical significance, physical/labor equivalent and collapsible calculation sources; no price-entry controls.
