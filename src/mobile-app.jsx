@@ -6,6 +6,7 @@ import {ArrowLeft, Leaf, SlidersHorizontal, Coins} from 'lucide-react'
 import {paymentUnits, usageOptions, paymentEstimate, examplesFor, validNumber, sources as paymentSources} from './lib/payment'
 import {readQuote,needsRefresh,refreshQuote,quoteLabel,DAILY_WAGE,WAGE_BENCHMARK,WAGE_SOURCE} from './lib/market'
 import {practicalComparison,categoryContext} from './lib/context'
+import {ModernPaymentSummary} from './payment-summary'
 
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString(undefined,{maximumFractionDigits:d}):'—'
 const usd=n=>Number.isFinite(n)?n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:n<10?2:0}):'—'
@@ -16,21 +17,30 @@ function NativeConverter({unitSystem,setUnitSystem,onOpen,onReference,initial}){
  const [usage,setUsage]=useState(initial ? (initial.usage==='payment'?'Payment':'Weight') : 'Payment')
  const [metal,setMetal]=useState(initial?.metal||'Silver')
  const [standardIndex,setStandardIndex]=useState(initial?.era==='Greek'?1:0)
- const [silver,setSilver]=useStored('sm.payment.silverUsd','')
- const [gold,setGold]=useStored('sm.payment.goldUsd','')
- const [wage,setWage]=useStored('sm.payment.dailyWageUsd','')
- const [override,setOverride]=useState(false)
  const [quotes,setQuotes]=useState(()=>({Silver:readQuote('Silver'),Gold:readQuote('Gold')}))
  const [quoteStatus,setQuoteStatus]=useState('')
- const [refreshCount,setRefreshCount]=useState(0)
  const m=units.find(x=>x.id===id)||units[0],p=paymentUnits[m.id],isPayment=!!p&&(p.paymentOnly||usage==='Payment')
  const standard=p?.standards[standardIndex]||p?.standards[0]
- const manualPrice=metal==='Silver'?silver:gold,setPrice=metal==='Silver'?setSilver:setGold
- const q=quotes[metal],usingManual=override&&validNumber(manualPrice)&&Number(manualPrice)>0
- const price=usingManual?Number(manualPrice):q.price
- const wageOverride=override&&validNumber(wage)&&Number(wage)>0
- const result=paymentEstimate(standard,qty,price,wageOverride?Number(wage):DAILY_WAGE)
- useEffect(()=>{if(!isPayment||standard?.grams==null)return;let alive=true;let controller; const update=()=>{const cached=readQuote(metal);if(!needsRefresh(cached)&&refreshCount===0){setQuotes(old=>({...old,[metal]:cached}));return}if(!navigator.onLine){setQuoteStatus('Offline · using available reference');return}controller?.abort();controller=new AbortController();const c=controller;const timer=setTimeout(()=>c.abort(),8000);setQuoteStatus('Checking for latest quote…');refreshQuote(metal,{signal:c.signal}).then(value=>{if(alive){setQuotes(old=>({...old,[metal]:value}));setQuoteStatus('')}}).catch(()=>{if(alive)setQuoteStatus('Live quote unavailable · using available reference')}).finally(()=>clearTimeout(timer))};update();window.addEventListener('online',update);return()=>{alive=false;controller?.abort();window.removeEventListener('online',update)}},[isPayment,standard?.grams,metal,refreshCount])
+ const q=quotes[metal]
+ const result=paymentEstimate(standard,qty,q.price,DAILY_WAGE)
+ useEffect(()=>{
+  if(!isPayment||standard?.grams==null)return
+  let alive=true,controller
+  const update=()=>{
+   const cached=readQuote(metal)
+   if(!needsRefresh(cached)){setQuotes(old=>({...old,[metal]:cached}));setQuoteStatus('');return}
+   if(!navigator.onLine){setQuoteStatus('Offline · using available reference');return}
+   if(controller)return
+   controller=new AbortController();const c=controller
+   const timer=setTimeout(()=>c.abort(),8000)
+   setQuoteStatus('Checking latest available price…')
+   refreshQuote(metal,{signal:c.signal}).then(value=>{if(alive){setQuotes(old=>({...old,[metal]:value}));setQuoteStatus('')}}).catch(()=>{if(alive)setQuoteStatus('Live price unavailable · showing reference value')}).finally(()=>{clearTimeout(timer);controller=undefined})
+  }
+  const visibility=()=>{if(document.visibilityState==='visible')update()}
+  update();window.addEventListener('online',update);document.addEventListener('visibilitychange',visibility)
+  const timer=setInterval(update,15*60*1000)
+  return()=>{alive=false;controller?.abort();clearInterval(timer);window.removeEventListener('online',update);document.removeEventListener('visibilitychange',visibility)}
+ },[isPayment,standard?.grams,metal])
  const examples=examplesFor(p,standard,metal)
  const example=examples.find(x=>x.quantity===Number(qty))
  const selectedReference=initial?.measureId===id&&Number(initial.quantity)===Number(qty)&&((initial.usage==='payment')===isPayment)&&(!isPayment||(!initial.metal||initial.metal===metal)&&(!initial.era||initial.era===standard.era))?initial.reference:null
@@ -50,28 +60,17 @@ function NativeConverter({unitSystem,setUnitSystem,onOpen,onReference,initial}){
    {isPayment&&standard.grams!=null&&<label className="modern-field"><span>Metal</span><select value={metal} onChange={e=>setMetal(e.target.value)}><option>Silver</option><option>Gold</option></select></label>}
    {!isPayment&&<div className="modern-field"><span>Display</span><div className="modern-segment">{['US','Metric'].map(x=><button key={x} aria-pressed={unitSystem===x} className={unitSystem===x?'active':''} onClick={()=>setUnitSystem(x)}>{x}</button>)}</div></div>}
   </div>
-  <div className="modern-result" aria-live="polite">
-   <span>{isPayment?(standard.grams!=null?metal+' mass':'Historical wage equivalent'):'Modern equivalent'}</span>
-   <strong>{!valid?'—':isPayment?(standard.grams!=null?'≈ '+fmt(result.grams>=1000?result.grams/1000:result.grams,3)+(result.grams>=1000?' kg':' g'):'≈ '+fmt(result.days,result.days<1?4:0)+' workdays'):convertMeasure(m,Number(qty),unitSystem).text}</strong>
-   {isPayment&&standard.grams!=null&&valid&&<small>{fmt(result.troyOunces,3)} troy oz · {standard.name}</small>}
-   <small>{isPayment?'Historical estimates vary by era and standard.':m.caveat||'Approximate historical standard.'}</small>
-  </div>
-  {valid&&comparison&&<section className="modern-section understanding-card"><h2>Visualize the scale</h2><strong className="context-value">{comparison.value}</strong><p>{comparison.assumption}</p></section>}
-  {isPayment&&<section className="modern-section understanding-card"><h2>Modern monetary equivalent</h2>
-   {standard.grams!=null?<><div className="modern-money"><span>Estimated {metal.toLowerCase()} value (USD)</span><strong>{usd(result.metalValue)}</strong><small>{price.toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2})} per troy oz · {usingManual?'manual override':q.source}</small><small>{usingManual?'User-entered price':quoteLabel(q)}</small></div>
-    {quoteStatus&&<p role="status">{quoteStatus}</p>}
-    <button className="market-refresh" onClick={()=>setRefreshCount(x=>x+1)} disabled={quoteStatus==='Checking for latest quote…'}>Refresh market price</button>
-    <p>Value of the metal itself, assuming pure metal. A reliable modern purchasing-power equivalent is not available for this payment standard.</p>
-    <a className="modern-source" href={usingManual?paymentSources.prices:q.url} target="_blank" rel="noreferrer">Price source <ExternalLink size={16}/></a>
-   </>:<><div className="modern-money"><span>Illustrative U.S. wage equivalent</span><strong>{usd(result.wageValue)}</strong><small>{(wageOverride?Number(wage):DAILY_WAGE).toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2})} per workday · {wageOverride?'manual override':'BLS '+WAGE_BENCHMARK.period}</small></div><p>{wageOverride?'Uses your optional daily-pay assumption.':'Uses U.S. full-time median weekly earnings of $1,232 divided by five workdays.'} The ancient wage analogy is based on Matthew 20:2; not a direct currency exchange or inflation adjustment.</p><a className="modern-source" href={WAGE_SOURCE} target="_blank" rel="noreferrer">Wage source (BLS) <ExternalLink size={16}/></a></>}
-   <details className="advanced-assumptions"><summary>Advanced assumptions</summary><label className="override-toggle"><input type="checkbox" checked={override} onChange={e=>setOverride(e.target.checked)}/> Use my own estimate</label>
-   {override&&<label className="modern-field"><span>{standard.grams!=null?'USD / troy oz':'USD / workday'}</span><input type="number" min="0" step="any" inputMode="decimal" placeholder="Enter optional value" value={standard.grams!=null?manualPrice:wage} onChange={e=>(standard.grams!=null?setPrice:setWage)(e.target.value)}/></label>}</details>
-  </section>}
-  <section className="modern-section understanding-card"><h2>{selectedReference?'Historical context':study?'Related biblical example':'Historical context'}</h2>
-    {study?<><button className="modern-reference" onClick={()=>onReference(reference)}><BookOpen size={22}/><div><strong>{reference}</strong><span>{study.context}</span></div><ChevronRight size={18}/></button><h3>Why it matters</h3><p>{study.significance}</p>{isPayment&&reference==='Matthew 18:24'&&<p>The two debts in the parable differ by about 600,000 to one, using 6,000 denarii per talent.</p>}</>:<><p>{m.summary}</p><p>{categoryContext[m.category]}</p>{isPayment&&<p>No verified passage at this exact amount is indexed. The examples below illustrate historical uses, not equivalent prices.</p>}</>}
-    {isPayment&&examples.filter(x=>x.reference!==reference).map(x=><button key={x.reference} className="modern-reference" onClick={()=>onReference(x.reference)}><BookOpen size={20}/><div><strong>{x.reference} · {fmt(x.quantity)} {m.name.toLowerCase()}</strong><span>{x.description}</span></div><ChevronRight size={18}/></button>)}
-    {!isPayment&&<button className="modern-reference" onClick={()=>onOpen(m)}><MeasureGlyph m={m}/><div><strong>{m.name}</strong><span>Explore related Scripture and historical standards</span></div><ChevronRight size={18}/></button>}
-  </section>
+  {isPayment?<><ModernPaymentSummary valid={valid} result={result} standard={standard} metal={metal} quote={q} quoteDescription={quoteLabel(q)} quoteStatus={quoteStatus} dailyWage={DAILY_WAGE} wagePeriod={WAGE_BENCHMARK.period} wageSource={WAGE_SOURCE} study={study} reference={reference} onReference={onReference} comparison={comparison}/>
+   {reference==='Matthew 18:24'&&<p className="payment-extra">The two debts in the parable differ by about 600,000 to one, using 6,000 denarii per talent.</p>}
+   {examples.some(x=>x.reference!==reference)&&<details className="modern-method"><summary>Related biblical examples</summary>{examples.filter(x=>x.reference!==reference).map(x=><button key={x.reference} className="modern-reference" onClick={()=>onReference(x.reference)}><BookOpen size={20}/><div><strong>{x.reference} · {fmt(x.quantity)} {m.name.toLowerCase()}</strong><span>{x.description}</span></div><ChevronRight size={18}/></button>)}</details>}
+  </>:<>
+   <div className="modern-result" aria-live="polite"><span>Modern equivalent</span><strong>{valid?convertMeasure(m,Number(qty),unitSystem).text:'—'}</strong><small>{m.caveat||'Approximate historical standard.'}</small></div>
+   {valid&&comparison&&<section className="modern-section understanding-card"><h2>Visualize the scale</h2><strong className="context-value">{comparison.value}</strong><p>{comparison.assumption}</p></section>}
+   <section className="modern-section understanding-card"><h2>{selectedReference?'Historical context':study?'Related biblical example':'Historical context'}</h2>
+   {study?<><button className="modern-reference" onClick={()=>onReference(reference)}><BookOpen size={22}/><div><strong>{reference}</strong><span>{study.context}</span></div><ChevronRight size={18}/></button><h3>Why it matters</h3><p>{study.significance}</p></>:<><p>{m.summary}</p><p>{categoryContext[m.category]}</p></>}
+   <button className="modern-reference" onClick={()=>onOpen(m)}><MeasureGlyph m={m}/><div><strong>{m.name}</strong><span>Explore related Scripture and historical standards</span></div><ChevronRight size={18}/></button>
+   </section>
+  </>}
   {isPayment&&<details className="modern-method"><summary>Sources &amp; assumptions</summary><p>Hebrew weights: <a href={paymentSources.weights} target="_blank" rel="noreferrer">American Bible Society</a>. Greek mina: <a href={paymentSources.mina} target="_blank" rel="noreferrer">Luke 19:13 NET note</a>. Talent: <a href={paymentSources.talent} target="_blank" rel="noreferrer">Matthew 18:24 NET note</a>. Lepton: <a href={paymentSources.lepton} target="_blank" rel="noreferrer">Mark 12:42 NET note</a>. One troy ounce = 31.1034768 grams. Purchasing power varies with era, place and goods. Where the evidence is insufficient, the app does not invent a modern equivalent.</p></details>}
 
  </section>
@@ -81,12 +80,12 @@ function NativeMore({unitSystem,setUnitSystem,translation,setTranslation}){
  const [section,setSection]=useState('')
  useEffect(()=>{const media=window.matchMedia('(prefers-color-scheme: dark)');const apply=()=>document.documentElement.dataset.theme=appearance==='system'?(media.matches?'dark':'light'):appearance;apply();media.addEventListener('change',apply);return()=>media.removeEventListener('change',apply)},[appearance])
  const row=(id,label,Icon,children)=><div className="more-item"><button className="modern-reference more-row" aria-expanded={section===id} onClick={()=>setSection(section===id?'':id)}><Icon size={22}/><strong>{label}</strong><ChevronRight size={18}/></button>{section===id&&<div className="more-panel">{children}</div>}</div>
- return <section className="modern-page"><h1 className="modern-heading">More</h1>
+ return <section className="modern-page"><h1 className="modern-heading">More</h1><p className="build-version">Android v0.5.0</p>
  {row('appearance','Preferences',SlidersHorizontal,<label>Appearance<select value={appearance} onChange={e=>setAppearance(e.target.value)}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>)}
  {row('units','Measurement defaults',Ruler,<label>Display units<select value={unitSystem} onChange={e=>setUnitSystem(e.target.value)}><option value="US">US Imperial</option><option value="Metric">Metric</option></select></label>)}
  {row('translation','Bible translation',BookOpen,<label>Translation<select value={translation} onChange={e=>setTranslation(e.target.value)}>{['BSB','WEB','KJV','ASV'].map(t=><option key={t}>{t}</option>)}</select></label>)}
  {row('sources','Sources & methodology',Info,<><p>Measurements are historical estimates. Payment uses period-specific standards; modern metal or wage estimates are not ancient purchasing power.</p><a href={paymentSources.weights} target="_blank" rel="noreferrer">American Bible Society — weights and measures</a></>)}
- {row('about','About Scripture Measure',Info,<p>Ancient measures. Modern understanding. Android testing edition 0.4.0.</p>)}
+ {row('about','About Scripture Measure',Info,<p>Ancient measures. Modern understanding. Android testing edition 0.5.0. Modern Value redesigned — automatic estimates, historical impact and physical equivalent.</p>)}
  <div className="parent-brand"><div className="parent-identity"><Leaf size={30}/><span>Just a Thought</span></div><small>A project by Just a Thought</small><a className="modern-reference" href="https://justathoughtblog.org/" target="_blank" rel="noreferrer"><div><strong>Visit Just a Thought</strong><span>justathoughtblog.org</span></div><ExternalLink size={20}/></a></div>
  </section>
 }

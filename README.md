@@ -14,10 +14,11 @@ A biblical measurement and study-context tool from [Just a Thought](https://just
 - `SHA256SUMS.txt` contains the SHA-256 digest for the installer.
 - The [Android development branch](https://github.com/jeffthomasiii/scripture-measure/tree/feature/native-mobile) is the source of the testing builds. Its successful APK workflow publishes a new versioned testing prerelease and a direct download link in the workflow summary. Releases remain available independently of the temporary Actions artifacts.
 
-## Android testing edition: v0.4.0
+## Android testing edition: v0.5.0
 
 - Modern Utility interface with Scripture Measure branding and five tabs: Convert, Measures, Scripture, Saved, More.
 - Context-aware weight and payment selections, including Hebrew/Greek monetary standards and the denarius and lepton.
+- Redesigned value-first Payment result: automatic dollar estimate, historical significance, physical/labor equivalent and collapsible calculation sources; no price-entry controls.
 - Automatic precious-metal estimates with timestamped online quotes, cached quotes, and clearly dated offline benchmarks.
 - Automatic wage comparisons where supported, practical comparisons, and passage-specific historical and scriptural significance.
 - Distinguishes material value from purchasing power; uncertain historical values remain explicit.
@@ -29,6 +30,7 @@ A biblical measurement and study-context tool from [Just a Thought](https://just
 npm install
 npm run dev
 node tests/context.test.mjs
+node tests/payment-summary.test.mjs
 npm run build
 npm run preview
 ```
@@ -39,7 +41,7 @@ Vite is configured for the GitHub Pages repository path `/scripture-measure/`. T
 
 1. Set `ANDROID_VERSION` and `ANDROID_VERSION_CODE` in `.github/workflows/android-personal.yml` when intentionally incrementing the app version; update this README's testing-edition notes.
 2. Push to `feature/native-mobile` or use the Android personal APK workflow's manual trigger on that branch.
-3. The workflow runs context/payment tests, bundles the web assets, creates the Android project, builds the debug APK and uploads an Actions artifact.
+3. The workflow runs context/payment and rendered UI tests, bundles the web assets, creates the Android project, builds the debug APK, verifies the new UI is packaged, and uploads an Actions artifact.
 4. Only after a successful build, a separate publish job creates an Android prerelease with the APK and SHA-256 checksum, using a tag containing the version, run number and attempt. No existing release is overwritten.
 5. Use the permanent Releases link above for each subsequent installer. The workflow summary also contains the exact APK asset link.
 

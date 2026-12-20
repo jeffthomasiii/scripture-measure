@@ -107,3 +107,27 @@ html,body,#root{height:100%;overflow:hidden;overscroll-behavior:none}
 .native-shell .override-toggle input{width:20px;height:20px;min-height:20px;margin:0;accent-color:var(--olive)}
 .native-shell .passage-card small{font-size:12px;color:var(--muted)}
 .native-shell .detail .modern-reference{margin:12px 0}
+
+/* v0.5: automatic, value-first payment result */
+.payment-summary{overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--paper);margin:14px 0}
+.payment-headline{padding:18px 16px 16px;background:#e0e5cd;color:#354020;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.payment-caption{font-size:15px;font-weight:750}
+.payment-amount{font:800 clamp(34px,10vw,52px)/1.08 system-ui,sans-serif;letter-spacing:-.05em;overflow-wrap:anywhere;max-width:100%}
+.payment-kind{font-size:15px;font-weight:600}
+.payment-headline p{margin:4px 0;font-size:13px;line-height:1.45}
+.payment-data-status{font-size:12px;line-height:1.4;font-weight:500}
+[data-theme=dark] .payment-headline{background:#303e2d;color:#e4edda}
+.payment-impact,.payment-scale{padding:16px;display:grid;gap:8px}
+.payment-impact h2,.payment-scale h2{font:750 18px/1.3 system-ui;margin:0}
+.payment-impact h3{font:700 14px/1.3 system-ui;margin:6px 0 0}
+.payment-impact p,.payment-scale p{font-size:14px;line-height:1.55;margin:0;color:var(--muted)}
+.payment-passage{border:0;background:none;padding:0;text-align:left;display:flex;align-items:center;justify-content:space-between;min-height:40px!important;color:var(--olive);font-weight:750;font-size:15px}
+.payment-uncertainty{border-top:1px solid var(--line);padding-top:12px;margin-top:4px!important}
+.payment-scale{border-top:1px solid var(--line)}
+.payment-scale strong{font-size:23px;line-height:1.25;color:var(--deep)}
+.payment-scale>span{font-size:13px;color:var(--muted)}
+.payment-source{border-top:1px solid var(--line);padding:0 16px 12px;color:var(--deep)}
+.payment-source summary{padding:14px 0;font-weight:650;cursor:pointer}
+.payment-source p,.payment-extra{font-size:13px;line-height:1.5;color:var(--muted)}
+.payment-source a{color:var(--olive)}
+.build-version{margin:-8px 0 14px;font-size:12px;color:var(--muted)}
