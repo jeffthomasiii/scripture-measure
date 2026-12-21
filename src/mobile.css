@@ -190,3 +190,48 @@ html,body,#root{height:100%;overflow:hidden;overscroll-behavior:none}
 [data-theme=dark] .native-shell .payment-headline,[data-theme=dark] .native-shell .modern-result{background:#33442f;color:#f0f3eb}
 [data-theme=dark] .native-shell .parent-brand{background:var(--paper)}
 [data-theme=dark] .native-shell .native-tabs{background:var(--paper)}
+
+
+/* v0.6 — First-run guidance, policies and correction reporting. */
+.native-shell .startup-content{padding-bottom:calc(24px + var(--safe-bottom))}
+.guide-page{display:grid;align-content:start;gap:14px}
+.guide-page .modern-heading{margin:0;line-height:1.17;overflow-wrap:anywhere}
+.guide-lede{font-size:15px;line-height:1.55;color:var(--muted);margin:0}
+.guide-card,.guide-policy section{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.guide-card h2,.guide-policy h2{font:700 18px/1.3 system-ui;margin:0 0 8px;color:var(--deep)}
+.guide-card p,.guide-policy p,.guide-card li{color:var(--muted);font-size:15px;line-height:1.55;margin:0 0 12px;overflow-wrap:anywhere}
+.guide-card p:last-child,.guide-policy p:last-child{margin-bottom:0}
+.guide-title-row{display:flex;align-items:center;gap:10px;margin-bottom:12px;color:var(--olive)}
+.guide-title-row h2{margin:0}
+.guide-policy{display:grid;gap:10px}
+.guide-policy-links{display:grid;gap:5px}
+.guide-disclosure{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:12px;background:var(--paper);color:var(--deep);border:1px solid var(--control-border);border-radius:10px;padding:10px 14px;width:100%;font-size:15px;font-weight:650}
+.guide-disclosure+ .guide-policy{margin:8px 0}
+.native-shell .guide-primary,.native-shell .guide-secondary{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;font-size:15px;font-weight:650;padding:12px;min-width:0;width:100%;line-height:1.35}
+.native-shell .guide-primary{background:var(--selected-bg);border:1px solid var(--selected-bg);color:var(--selected-text)}
+.native-shell .guide-secondary{background:var(--control-bg);border:1px solid var(--control-border);color:var(--control-text)}
+.native-shell .guide-primary:disabled,.native-shell .guide-secondary:disabled{opacity:.55;cursor:default}
+.guide-note{font-size:13px;color:var(--muted);line-height:1.5;margin:0;overflow-wrap:anywhere}
+.guide-note:empty{display:none}
+.guide-progress{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:var(--muted)}
+.guide-text{color:var(--olive);border:0;background:none;font-weight:650;padding:8px}
+.guide-progress-bars{display:flex;gap:6px}
+.guide-progress-bars span{height:4px;flex:1;border-radius:5px;background:var(--line)}
+.guide-progress-bars .filled{background:var(--olive)}
+.guide-example{display:grid;justify-items:center;text-align:center;gap:12px;padding:24px 16px;border-radius:16px;background:#e0e5cd;color:#354020}
+[data-theme=dark] .guide-example{background:#33442f;color:#f0f3eb}
+.guide-example>span{font-size:14px;font-weight:650}
+.guide-example>strong{font:750 clamp(20px,6vw,28px)/1.25 system-ui}
+.guide-example-value{font:750 clamp(23px,7vw,34px)/1.25 system-ui;overflow-wrap:anywhere}
+.guide-tour-actions{display:grid;grid-template-columns:1fr 1.5fr;gap:10px}
+.guide-form{display:grid;gap:16px}
+.guide-form fieldset{border:0;margin:0;padding:0;min-width:0}
+.guide-form legend,.guide-form>label{font-size:15px;font-weight:650;color:var(--deep)}
+.guide-form legend{margin-bottom:6px}
+.guide-radio{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;color:var(--deep);font-weight:500}
+.native-shell .guide-radio input{width:20px;min-height:20px;height:20px;padding:0;margin:0;flex:none;accent-color:var(--olive)}
+.native-shell .guide-form>label input,.native-shell .guide-form textarea,.native-shell .guide-report-preview{display:block;width:100%;background:var(--control-bg);color:var(--control-text);border:1px solid var(--control-border);border-radius:10px;padding:12px;margin:6px 0 0;font:400 16px/1.45 system-ui;resize:vertical;box-shadow:none}
+.native-shell .guide-form textarea::placeholder{color:var(--control-muted)}
+.native-shell .guide-form textarea:focus-visible,.native-shell .guide-report-preview:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.guide-card summary{cursor:pointer;color:var(--deep);font-weight:650;padding:6px 0}
+.guide-card ul{padding-left:20px}

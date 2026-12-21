@@ -7,6 +7,9 @@ import {paymentUnits, usageOptions, paymentEstimate, examplesFor, validNumber, s
 import {readQuote,needsRefresh,refreshQuote,quoteLabel,DAILY_WAGE,WAGE_BENCHMARK,WAGE_SOURCE} from './lib/market'
 import {practicalComparison,categoryContext} from './lib/context'
 import {ModernPaymentSummary} from './payment-summary'
+import {WelcomeNotice,GuideTour,PolicyPage,FeedbackPage,ReleaseNotes} from './native-guide'
+import {APP_VERSION,NOTICE_VERSION,GUIDE_VERSION,startupStage} from './lib/onboarding'
+import {MessageSquare,ShieldCheck,FileText,PlayCircle} from 'lucide-react'
 
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString(undefined,{maximumFractionDigits:d}):'—'
 const usd=n=>Number.isFinite(n)?n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:n<10?2:0}):'—'
@@ -76,15 +79,22 @@ function NativeConverter({unitSystem,setUnitSystem,onOpen,onReference,initial}){
 
  </section>
 }
-function NativeMore({unitSystem,setUnitSystem,translation,setTranslation,appearance,setAppearance}){
+function NativeMore({unitSystem,setUnitSystem,translation,setTranslation,appearance,setAppearance,onPage}){
  const [section,setSection]=useState('')
  const row=(id,label,Icon,children)=><div className="more-item"><button className="modern-reference more-row" aria-expanded={section===id} onClick={()=>setSection(section===id?'':id)}><Icon size={22}/><strong>{label}</strong><ChevronRight size={18}/></button>{section===id&&<div className="more-panel">{children}</div>}</div>
- return <section className="modern-page"><h1 className="modern-heading">More</h1><p className="build-version">Android v0.5.1</p>
+ const link=(id,label,Icon)=><button className="modern-reference more-row" onClick={()=>onPage(id)}><Icon size={22}/><strong>{label}</strong><ChevronRight size={18}/></button>
+ return <section className="modern-page"><h1 className="modern-heading">More</h1><p className="build-version">Android v0.6.0</p>
+ {link('guide','Getting started',PlayCircle)}
  {row('appearance','Preferences',SlidersHorizontal,<label>Appearance<NativeSelect value={appearance} onChange={e=>setAppearance(e.target.value)}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></NativeSelect></label>)}
  {row('units','Measurement defaults',Ruler,<label>Display units<NativeSelect value={unitSystem} onChange={e=>setUnitSystem(e.target.value)}><option value="US">US Imperial</option><option value="Metric">Metric</option></NativeSelect></label>)}
  {row('translation','Bible translation',BookOpen,<label>Translation<NativeSelect value={translation} onChange={e=>setTranslation(e.target.value)}>{['BSB','WEB','KJV','ASV'].map(t=><option key={t}>{t}</option>)}</NativeSelect></label>)}
  {row('sources','Sources & methodology',Info,<><p>Measurements are historical estimates. Payment uses period-specific standards; modern metal or wage estimates are not ancient purchasing power.</p><a href={paymentSources.weights} target="_blank" rel="noreferrer">American Bible Society — weights and measures</a></>)}
- {row('about','About Scripture Measure',Info,<p>Ancient measures. Modern understanding. Android testing edition 0.5.1. Modern Value redesigned — automatic estimates, historical impact and physical equivalent.</p>)}
+ {link('feedback','Report an issue or correction',MessageSquare)}
+ {link('notice-policy','About our estimates',Info)}
+ {link('privacy','Privacy policy',ShieldCheck)}
+ {link('terms','Testing terms of use',FileText)}
+ {link('release-notes','Release notes',FileText)}
+ {row('about','About Scripture Measure',Info,<p>Ancient measures. Modern understanding. Android testing edition {APP_VERSION}. Created by Just a Thought.</p>)}
  <div className="parent-brand"><div className="parent-identity"><Leaf size={30}/><span>Just a Thought</span></div><small>A project by Just a Thought</small><a className="modern-reference" href="https://justathoughtblog.org/" target="_blank" rel="noreferrer"><div><strong>Visit Just a Thought</strong><span>justathoughtblog.org</span></div><ExternalLink size={20}/></a></div>
  </section>
 }
@@ -95,6 +105,12 @@ function MobileApp(){
  const [savedRaw,setSavedRaw]=useStored('sm.saved','[]'),[historyRaw,setHistoryRaw]=useStored('sm.history','[]')
  const [keyboard,setKeyboard]=useState(false)
  const [appearance,setAppearance]=useStored('sm.appearance','system')
+ const [notice,setNotice]=useStored('sm.noticeVersion',''),[guide,setGuide]=useStored('sm.guideVersion','')
+ const gate=startupStage(notice,guide)
+ const acceptNotice=()=>{setNotice(NOTICE_VERSION);scroll()}
+ const finishGuide=()=>{if(gate==='intro'){setGuide(GUIDE_VERSION);scroll()}else back()}
+ const tryExample=target=>{setGuide(GUIDE_VERSION);setStack([target]);scroll()}
+ const openPage=view=>{setStack(s=>[...s,{view}]);scroll()}
  let saved=[],history=[];try{saved=JSON.parse(savedRaw)}catch{};try{history=JSON.parse(historyRaw)}catch{}
  const scroll=()=>document.querySelector('.native-content')?.scrollTo(0,0)
  const back=()=>{setStack(s=>s.length>1?s.slice(0,-1):s[0].view==='converter'?s:[{view:'converter'}]);scroll()}
@@ -112,23 +128,30 @@ function MobileApp(){
   if(!Capacitor.isNativePlatform())return
   let disposed=false;const handles=[]
   const add=p=>p.then(h=>disposed?h.remove():handles.push(h)).catch(console.warn)
-  add(NativeApp.addListener('backButton',()=>{if(stack.length>1||view!=='converter')back();else NativeApp.exitApp()}))
+  add(NativeApp.addListener('backButton',()=>{if(gate==='notice')NativeApp.exitApp();else if(gate==='intro')finishGuide();else if(stack.length>1||view!=='converter')back();else NativeApp.exitApp()}))
   add(Keyboard.addListener('keyboardDidShow',()=>{setKeyboard(true);requestAnimationFrame(()=>document.activeElement?.scrollIntoView({block:'center'}))}))
   add(Keyboard.addListener('keyboardDidHide',()=>setKeyboard(false)))
   return()=>{disposed=true;handles.forEach(h=>h.remove())}
- },[stack])
+ },[stack,gate])
  const openConversion=(m,item,reference)=>{setStack(s=>[...s,{view:'converter',conversion:{...item,measureId:m.id,reference}}]);scroll()}
  return <div className={'native-shell'+(keyboard?' keyboard-open':'')} data-appearance={appearance}>
- <header className="native-toolbar">{stack.length>1&&<button aria-label="Go back" onClick={back}><ArrowLeft size={24}/></button>}<img className="native-brand-logo" src={scriptureMeasureLogo} alt="Scripture Measure — Ancient measures. Modern understanding."/></header>
- <main className="native-content" key={view+ (current.detail?.id||current.reference||'')}>
+ <header className="native-toolbar">{!gate&&stack.length>1&&<button aria-label="Go back" onClick={back}><ArrowLeft size={24}/></button>}<img className="native-brand-logo" src={scriptureMeasureLogo} alt="Scripture Measure — Ancient measures. Modern understanding."/></header>
+ <main className={'native-content'+(gate?' startup-content':'')} key={(gate||view)+ (current.detail?.id||current.reference||'')}>
+ {gate==='notice'?<WelcomeNotice onAccept={acceptNotice}/>:gate==='intro'?<GuideTour onFinish={finishGuide} onExample={tryExample}/>:<>
  {view==='converter'&&<NativeConverter unitSystem={unitSystem} setUnitSystem={setUnitSystem} onOpen={open} onReference={openReference} key={current.conversion?current.conversion.measureId+'-'+current.conversion.quantity:'default'} initial={current.conversion}/>}
  {view==='measures'&&<Measures onOpen={open} saved={saved} onSave={toggle}/>}
  {view==='detail'&&<Detail m={current.detail} onBack={back} onSave={toggle} saved={saved.includes(current.detail.id)} onReference={openReference} onConvert={openConversion}/>}
  {view==='scripture'&&<Scripture translation={translation} onOpenMeasure={open} onConvert={openConversion} initialReference={current.reference||'Genesis 6:15'}/>}
  {view==='saved'&&<Saved saved={saved} history={history} onOpen={open} onSave={toggle}/>}
- {view==='settings'&&<NativeMore unitSystem={unitSystem} setUnitSystem={setUnitSystem} translation={translation} setTranslation={setTranslation} appearance={appearance} setAppearance={setAppearance}/>}
+ {view==='settings'&&<NativeMore unitSystem={unitSystem} setUnitSystem={setUnitSystem} translation={translation} setTranslation={setTranslation} appearance={appearance} setAppearance={setAppearance} onPage={openPage}/>}
+ {view==='guide'&&<GuideTour replay onFinish={finishGuide} onExample={tryExample}/>}
+ {view==='feedback'&&<FeedbackPage/>}
+ {['privacy','terms','notice-policy'].includes(view)&&<PolicyPage kind={view}/>}
+ {view==='release-notes'&&<ReleaseNotes/>}
+ </>}
  </main>
- <nav className="native-tabs" aria-label="Main navigation">{nav.map(([id,label,Icon])=><button key={id} className={stack[0].view===id?'active':''} aria-current={stack[0].view===id?'page':undefined} onClick={()=>navigate(id)}><span className="tab-icon"><Icon size={22}/></span><span>{label}</span></button>)}</nav>
+ {!gate&&<nav className="native-tabs" aria-label="Main navigation">{nav.map(([id,label,Icon])=><button key={id} className={stack[0].view===id?'active':''} aria-current={stack[0].view===id?'page':undefined} onClick={()=>navigate(id)}><span className="tab-icon"><Icon size={22}/></span><span>{label}</span></button>)}</nav>}
  </div>
 }
 createRoot(document.getElementById('root')).render(<MobileApp/>)
+
