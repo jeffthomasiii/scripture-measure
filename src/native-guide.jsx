@@ -37,6 +37,45 @@ export function GuideTour({onFinish,onExample,replay=false}){
   <div className="guide-tour-actions"><button className="guide-secondary" disabled={step===0} onClick={()=>go(step-1)}><ArrowLeft size={18}/> Back</button><button className="guide-primary" onClick={last?onFinish:()=>go(step+1)}>{last?'Finish':'Next'} {last?<Check size={20}/>:<ArrowRight size={20}/>}</button></div>
  </section>
 }
+export function GuidedAppTour({step,onStep,onFinish,replay=false}) {
+ const [box,setBox]=useState(null)
+ const slide=GUIDE_STEPS[step]
+ const last=step===GUIDE_STEPS.length-1
+ useEffect(()=>{
+  let frame,observer
+  const locate=()=>{
+   const el=document.querySelector(slide.selector)
+   if(!el){setBox(null);return}
+   el.scrollIntoView({block:'center',behavior:'smooth'})
+   frame=requestAnimationFrame(()=>{
+    const r=el.getBoundingClientRect()
+    setBox({top:Math.max(6,r.top-6),left:Math.max(6,r.left-6),width:Math.min(window.innerWidth-12,r.width+12),height:r.height+12,placement:r.top>window.innerHeight*.48?'top':'bottom'})
+   })
+   observer=new ResizeObserver(()=>requestAnimationFrame(()=>{
+    const n=el.getBoundingClientRect()
+    setBox({top:Math.max(6,n.top-6),left:Math.max(6,n.left-6),width:Math.min(window.innerWidth-12,n.width+12),height:n.height+12,placement:n.top>window.innerHeight*.48?'top':'bottom'})
+   }))
+   observer.observe(el)
+  }
+  const timer=setTimeout(locate,90)
+  window.addEventListener('resize',locate)
+  return()=>{clearTimeout(timer);cancelAnimationFrame(frame);observer?.disconnect();window.removeEventListener('resize',locate)}
+ },[step,slide.selector])
+ return <div className="guided-tour" role="dialog" aria-modal="true" aria-label="Scripture Measure tour">
+  {box&&<div className="guided-tour-spotlight" aria-hidden="true" style={{top:box.top,left:box.left,width:box.width,height:box.height}}/>}
+  <section className={'guided-tour-card '+(box?.placement==='top'?'tour-card-top':'tour-card-bottom')}>
+   <div className="guided-tour-head"><span>{slide.kicker} · {step+1} of {GUIDE_STEPS.length}</span><button onClick={onFinish}>{replay?'Close':'Skip'}</button></div>
+   <div className="guide-progress-bars" aria-hidden="true">{GUIDE_STEPS.map((s,i)=><span className={i<=step?'filled':''} key={s.id}/>)}</div>
+   <h2>{slide.title}</h2>
+   <p>{slide.description}</p>
+   <div className="guided-tour-actions">
+    <button className="guide-secondary" disabled={step===0} onClick={()=>onStep(step-1)}><ArrowLeft size={18}/> Back</button>
+    <button className="guide-primary" onClick={last?onFinish:()=>onStep(step+1)}>{last?'Finish':'Next'} {last?<Check size={19}/>:<ArrowRight size={19}/>}</button>
+   </div>
+  </section>
+ </div>
+}
+
 export function PolicyPage({kind}){
  const [status,setStatus]=useState('')
  const contact=async()=>{try{await openContact()}catch{setStatus('Could not open the browser. Visit '+CONTACT_URL)}}
