@@ -27,7 +27,7 @@ export const GUIDE_STEPS=[
  {id:'measures',title:'Browse the measurement library',kicker:'Measures',description:'Use the category controls to explore length, capacity, weight, distance and contextual expressions, then open any measure for deeper study.',selector:'.measures-page .category-filters',target:{view:'measures'}},
  {id:'scripture',title:'Find measurements in Scripture',kicker:'Scripture',description:'Search an indexed passage to see which biblical measurements occur there and move directly into their historical context or conversion.',selector:'.scripture-explorer .scripture-search',target:{view:'scripture',reference:'Genesis 6:15'}},
  {id:'saved',title:'Return to what you studied',kicker:'Saved',description:'Favorites keep important measurements close, while History helps you retrace measurements you recently explored.',selector:'.saved-page .saved-tabs',target:{view:'saved'}},
- {id:'more',title:'Adjust Scripture Measure',kicker:'More',description:'More is where you can change appearance, measurement defaults and Bible translation, review policies, report corrections and replay this tour.',selector:'[data-tour-anchor="more-settings"]',target:{view:'settings'}}
+ {id:'more',title:'Adjust Scripture Measure',kicker:'More',description:'More is where you can change appearance, measurement defaults and Bible translation, review policies, report corrections and replay this tour.',selector:'[data-tour-anchor="more-settings"] .more-item',target:{view:'settings'}}
 ]
 export const REPORT_TYPES=['Measurement or conversion','Historical or Scripture context','App bug or usability','Other suggestion']
 export function startupStage(notice,guide){
