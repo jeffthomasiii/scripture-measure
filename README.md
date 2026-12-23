@@ -14,9 +14,9 @@ A biblical measurement and study-context tool from [Just a Thought](https://just
 - `SHA256SUMS.txt` contains the SHA-256 digest for the installer.
 - The [Android development branch](https://github.com/jeffthomasiii/scripture-measure/tree/feature/native-mobile) is the source of the testing builds. Its successful APK workflow publishes a new versioned testing prerelease and a direct download link in the workflow summary. Releases remain available independently of the temporary Actions artifacts.
 
-## Android testing edition: v0.6.0
+## Android testing edition: v0.6.1
 
-- First-launch educational estimates acknowledgment, versioned local preferences, a skippable four-step guide with real examples, and replay from More → Getting started.
+- First-launch educational estimates acknowledgment followed by a five-step contextual walkthrough that moves through the live Convert, Measures, Scripture, Saved, and More interfaces. The rest of the app dims while the relevant control is spotlighted. The tour can be skipped and replayed from More → Getting started.
 - More → Report an issue or correction: prepare a measurement, historical source or bug report, copy the report, and voluntarily submit it via the [Just a Thought contact page](https://justathoughtblog.org/contact). Nothing is submitted automatically.
 - In-app privacy policy, personal-testing terms and release notes. See [Privacy policy](docs/PRIVACY.md) and [Testing terms](docs/TERMS.md). These are testing drafts, not legally reviewed. Publish and review the policies separately before app-store distribution.
 - Corrected light, dark and system appearance: theme-aware dropdowns with fixed chevrons, consistent control contrast, a transparent light-on-dark Scripture Measure logo, labeled measure filters, and unduplicated payment descriptions. Theme regression checks run before packaging.
