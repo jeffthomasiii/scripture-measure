@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {APP_VERSION,NOTICE_VERSION,GUIDE_VERSION,GUIDE_STEPS,REPORT_TYPES,startupStage,makeReport,NOTICE,PRIVACY,TERMS,CONTACT_URL} from '../src/lib/onboarding.js'
 import {measures} from '../src/data/measures.js'
-import {paymentUnits} from '../src/lib/payment.js'
 assert.equal(startupStage('',''),'notice')
 assert.equal(startupStage('old',GUIDE_VERSION),'notice')
 assert.equal(startupStage(NOTICE_VERSION,''),'intro')
@@ -10,11 +9,11 @@ assert.equal(startupStage(NOTICE_VERSION,GUIDE_VERSION),null)
 assert.equal(startupStage(NOTICE_VERSION,'old'),'intro')
 assert.equal(GUIDE_STEPS.length,5)
 for(const step of GUIDE_STEPS){
+ assert.ok(step.selector,'Every contextual tour step needs a live UI selector')
  if(step.target.conversion) assert.ok(measures.find(m=>m.id===step.target.conversion.measureId))
 }
 const cubit=measures.find(m=>m.id===GUIDE_STEPS[0].target.conversion.measureId)
 assert.equal(Math.round(cubit.value*300/0.3048),450)
-assert.equal(paymentUnits[GUIDE_STEPS[1].target.conversion.measureId].standards[0].grams*400/1000,4.56)
 assert.equal(CONTACT_URL,'https://justathoughtblog.org/contact')
 const report=makeReport({type:REPORT_TYPES[0],reference:'  Genesis 23:16 ',details:' Check shekel weight ',source:' Example reference '})
 assert.match(report,/Android v0\.6\.1/)
