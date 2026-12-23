@@ -235,3 +235,42 @@ html,body,#root{height:100%;overflow:hidden;overscroll-behavior:none}
 .native-shell .guide-form textarea:focus-visible,.native-shell .guide-report-preview:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
 .guide-card summary{cursor:pointer;color:var(--deep);font-weight:650;padding:6px 0}
 .guide-card ul{padding-left:20px}
+
+
+/* v0.6.1 — Contextual tour over the live Android interface. */
+.native-shell.tour-active .native-toolbar,
+.native-shell.tour-active .native-content,
+.native-shell.tour-active .native-tabs{pointer-events:none}
+.guided-tour{position:fixed;inset:0;z-index:120;pointer-events:none}
+.guided-tour-spotlight{
+ position:fixed;border:2px solid var(--gold);border-radius:14px;
+ box-shadow:0 0 0 9999px rgba(18,22,17,.68),0 0 0 5px rgba(182,147,75,.18);
+ transition:top .22s ease,left .22s ease,width .22s ease,height .22s ease;
+ pointer-events:none
+}
+.guided-tour-card{
+ position:fixed;left:12px;right:12px;z-index:122;
+ max-width:520px;margin:auto;background:var(--paper);color:var(--deep);
+ border:1px solid var(--line);border-radius:16px;padding:16px;
+ box-shadow:0 18px 60px rgba(0,0,0,.32);pointer-events:auto
+}
+.guided-tour-card.tour-card-bottom{bottom:calc(76px + var(--safe-bottom))}
+.guided-tour-card.tour-card-top{top:calc(62px + var(--safe-top))}
+.guided-tour-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.guided-tour-head span{font-size:12px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.guided-tour-head button{border:0;background:none;color:var(--muted);font-weight:650;padding:8px;min-height:36px}
+.guided-tour-card h2{font:750 20px/1.25 system-ui;margin:14px 0 8px;color:var(--deep)}
+.guided-tour-card p{font-size:14px;line-height:1.5;color:var(--muted);margin:0 0 14px}
+.guided-tour-actions{display:grid;grid-template-columns:1fr 1.35fr;gap:10px}
+.guided-tour-card .guide-primary,.guided-tour-card .guide-secondary{min-height:46px}
+[data-theme=dark] .guided-tour-spotlight{
+ border-color:#d2af63;
+ box-shadow:0 0 0 9999px rgba(0,0,0,.72),0 0 0 5px rgba(210,175,99,.18)
+}
+@media(orientation:landscape) and (max-height:520px){
+ .guided-tour-card{max-width:460px;padding:12px}
+ .guided-tour-card.tour-card-bottom{bottom:calc(58px + var(--safe-bottom))}
+ .guided-tour-card.tour-card-top{top:calc(50px + var(--safe-top))}
+ .guided-tour-card h2{font-size:17px;margin:8px 0 5px}
+ .guided-tour-card p{font-size:12px;line-height:1.4;margin-bottom:8px}
+}
