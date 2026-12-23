@@ -1,6 +1,6 @@
-export const APP_VERSION='0.6.0'
+export const APP_VERSION='0.6.1'
 export const NOTICE_VERSION='1'
-export const GUIDE_VERSION='1'
+export const GUIDE_VERSION='2'
 export const CONTACT_URL='https://justathoughtblog.org/contact'
 export const RELEASES_URL='https://github.com/jeffthomasiii/scripture-measure/releases'
 export const NOTICE=[
@@ -23,10 +23,11 @@ export const TERMS=[
  ['Contact','Questions about these testing terms or the accuracy of the content can be sent through the Just a Thought contact page. These terms are effective December 20, 2026 for this testing edition.']
 ]
 export const GUIDE_STEPS=[
- {id:'length',title:'Understand biblical measurements',reference:'Genesis 6:15',amount:'300 cubits',value:'≈ 450 ft',description:'Convert the length of Noah’s ark into a familiar modern measurement using the standard cubit estimate.',target:{view:'converter',conversion:{measureId:'length.cubit.standard',quantity:300,usage:'length',reference:'Genesis 6:15'}}},
- {id:'payment',title:'Distinguish weight from payment',reference:'Genesis 23:16',amount:'400 shekels of silver',value:'≈ 4.56 kg of silver',description:'A shekel can describe a weight or payment. Payment mode separates the modern metal value from the significance of Abraham’s purchase.',target:{view:'converter',conversion:{measureId:'weight.shekel',quantity:400,usage:'payment',metal:'Silver',reference:'Genesis 23:16'}}},
- {id:'scripture',title:'Explore Scripture in context',reference:'Matthew 20:2',amount:'1 denarius',value:'About one day’s wage',description:'Search an indexed passage to explore the units and historical significance. Study summaries are not full Bible translations.',target:{view:'scripture',reference:'Matthew 20:2'}},
- {id:'saved',title:'Keep your study references',reference:'Saved',amount:'Favorites & history',value:'Return to your measures',description:'Bookmark measurements from the Measures tab and revisit recently viewed measures from History.',target:{view:'saved'}}
+ {id:'convert',title:'Convert a biblical measure',kicker:'Convert',description:'Enter an amount and choose a biblical unit. Scripture Measure shows a responsible modern equivalent while keeping uncertainty visible.',selector:'.native-converter .modern-fields',target:{view:'converter',conversion:{measureId:'length.cubit.standard',quantity:300,usage:'length',reference:'Genesis 6:15'}}},
+ {id:'measures',title:'Browse the measurement library',kicker:'Measures',description:'Use the category controls to explore length, capacity, weight, distance and contextual expressions, then open any measure for deeper study.',selector:'.measures-page .category-filters',target:{view:'measures'}},
+ {id:'scripture',title:'Find measurements in Scripture',kicker:'Scripture',description:'Search an indexed passage to see which biblical measurements occur there and move directly into their historical context or conversion.',selector:'.scripture-explorer .scripture-search',target:{view:'scripture',reference:'Genesis 6:15'}},
+ {id:'saved',title:'Return to what you studied',kicker:'Saved',description:'Favorites keep important measurements close, while History helps you retrace measurements you recently explored.',selector:'.saved-page .saved-tabs',target:{view:'saved'}},
+ {id:'more',title:'Adjust Scripture Measure',kicker:'More',description:'More is where you can change appearance, measurement defaults and Bible translation, review policies, report corrections and replay this tour.',selector:'[data-tour-anchor="more-settings"]',target:{view:'settings'}}
 ]
 export const REPORT_TYPES=['Measurement or conversion','Historical or Scripture context','App bug or usability','Other suggestion']
 export function startupStage(notice,guide){
