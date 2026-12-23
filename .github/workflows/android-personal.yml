@@ -6,8 +6,8 @@ on:
 permissions:
   contents: read
 env:
-  ANDROID_VERSION: '0.6.0'
-  ANDROID_VERSION_CODE: '7'
+  ANDROID_VERSION: '0.6.1'
+  ANDROID_VERSION_CODE: '8'
 jobs:
   android:
     runs-on: ubuntu-24.04
@@ -63,9 +63,10 @@ jobs:
           unzip -p android/app/build/outputs/apk/debug/app-debug.apk 'assets/public/assets/*.js' > /tmp/packaged-js.txt
           grep -Fq 'What it meant then' /tmp/packaged-js.txt
           grep -Fq 'How this estimate was calculated' /tmp/packaged-js.txt
-          grep -Fq 'Android v0.6.0' /tmp/packaged-js.txt
+          grep -Fq 'Android v0.6.1' /tmp/packaged-js.txt
           grep -Fq 'native-select-chevron' /tmp/packaged-js.txt
           grep -Fq 'Welcome to Scripture Measure' /tmp/packaged-js.txt
+          grep -Fq 'guided-tour-spotlight' /tmp/packaged-js.txt
           grep -Fq 'Report an issue or correction' /tmp/packaged-js.txt
           grep -Fq 'sm.noticeVersion' /tmp/packaged-js.txt
           grep -Fq 'sm.guideVersion' /tmp/packaged-js.txt
