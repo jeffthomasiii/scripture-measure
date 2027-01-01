@@ -2,7 +2,8 @@ import React, {useEffect, useMemo, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {measures, categories, treatmentLabels} from './data/measures'
 import {convertMeasure, conversionExplanation, displayPair} from './lib/conversion'
-import {findOccurrence, searchOccurrences} from './data/occurrences'
+import {findOccurrence, searchOccurrences, occurrences} from './data/occurrences'
+import {passageFor} from './lib/context'
 import scriptureMeasureLogo from './assets/scripture-measure-logo.png'
 import {ArrowLeftRight, BookOpen, Bookmark, MoreHorizontal, Ruler, Route, Wheat, Droplets, Weight, ScanLine, SquareDashed, Grid2X2, List, Search, Moon, ExternalLink, Info, ChevronRight, HelpCircle, Calculator, Circle} from 'lucide-react'
 import './styles.css'
@@ -22,13 +23,14 @@ const categoryIcons = {
   'Dry Capacity': Wheat,
   'Liquid Capacity': Droplets,
   Weight,
+  Payment: Calculator,
   Contextual: ScanLine,
   Area: SquareDashed,
 }
 
 function CategoryControl({category,active,onClick}) {
   const Icon=categoryIcons[category] || Grid2X2
-  return <button className={'category-control '+(active?'active':'')} onClick={onClick} title={category} aria-label={category}><Icon size={18}/><span>{category}</span></button>
+  return <button className={'category-control '+(active?'active':'')} onClick={onClick} title={category} aria-label={category} aria-pressed={active}><Icon size={18}/><span>{category}</span></button>
 }
 
 function ViewToggle({view,setView}) {
@@ -128,13 +130,13 @@ function Measures({onOpen,saved,onSave}) {
    <div className={'mock-measure-list '+layout}>{visible.map(m=><article className="mock-measure-row" key={m.id} onClick={()=>onOpen(m)}>
       <MeasureGlyph m={m}/>
       <div className="measure-row-name"><strong>{m.name}</strong><span>{m.category}</span><small>Say: {m.pronunciation}</small></div>
-      <div className="measure-row-values"><strong>{displayPair(m).US}</strong><span>{displayPair(m).Metric}</span></div>
+      <div className="measure-row-values"><strong>{displayPair(m).US}</strong>{displayPair(m).US!==displayPair(m).Metric&&<span>{displayPair(m).Metric}</span>}</div>
       <button className={'row-save '+(saved.includes(m.id)?'active':'')} onClick={e=>{e.stopPropagation();onSave(m.id)}} aria-label="Save"><Bookmark size={16} fill={saved.includes(m.id)?'currentColor':'none'}/></button>
       <ChevronRight className="row-chevron" size={17}/>
    </article>)}</div>
  </section>
 }
-function Detail({m,onBack,onSave,saved,onReference}) {
+function Detail({m,onBack,onSave,saved,onReference,onConvert}) {
  return <section className="detail mock-detail">
    <button className="back compact-back" onClick={onBack}>← Back</button>
    <div className="detail-title-row"><div><h1>{m.name}</h1><span>{m.category}</span></div><button className={'save '+(saved?'active':'')} onClick={()=>onSave(m.id)} aria-label="Save"><Bookmark size={20} fill={saved?'currentColor':'none'}/></button></div>
@@ -142,6 +144,7 @@ function Detail({m,onBack,onSave,saved,onReference}) {
    <p className="detail-summary">{m.summary}</p>
    <p className="pronunciation detail-pronunciation">Say: {m.pronunciation} · {m.term} <em>{m.transliteration}</em></p>
    <Badge type={m.treatment}/>
+   {onConvert&&(m.category==='Payment'||!['contextual','disputed'].includes(m.treatment))&&<button className="modern-reference" onClick={()=>onConvert(m,{quantity:1,usage:m.category==='Payment'?'payment':'weight'})}><Calculator size={20}/><strong>Convert and understand this unit</strong><ChevronRight size={18}/></button>}
    <section className="detail-section">
      <h2>Modern Equivalent</h2>
      <div className="equivalent-table">
@@ -160,12 +163,13 @@ function Detail({m,onBack,onSave,saved,onReference}) {
    </section>
  </section>
 }
-function Scripture({translation,onOpenMeasure,initialReference}) {
+function Scripture({translation,onOpenMeasure,onConvert,initialReference}) {
  const start=initialReference||'Genesis 6:15'
  const [query,setQuery]=useState(start)
  const [submitted,setSubmitted]=useState(start)
  useEffect(()=>{if(initialReference){setQuery(initialReference);setSubmitted(initialReference)}},[initialReference])
  const match=findOccurrence(submitted)
+ const study=passageFor(match?.reference)
  const suggestions=query.trim() && query!==submitted ? searchOccurrences(query) : []
  const verseText=submitted==='Genesis 6:15'
    ? (translation==='KJV'
@@ -179,10 +183,10 @@ function Scripture({translation,onOpenMeasure,initialReference}) {
    <div className="app-search scripture-search"><Search size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')runSearch()}} placeholder="Genesis 6:15" aria-label="Search Scripture"/><button className="search-submit" onClick={runSearch}>Search</button></div>
    {suggestions.length>0&&<div className="scripture-suggestions">{suggestions.map(row=><button key={row.id} onClick={()=>{setQuery(row.reference);setSubmitted(row.reference)}}>{row.reference}<span>{row.items.length} measurement{row.items.length===1?'':'s'}</span></button>)}</div>}
    {match ? <>
-     <article className="passage-card"><h2>{match.reference} <span>({translation})</span></h2>{verseText?<p>“{verseText}”</p>:<p>This reference is indexed to {match.items.length} biblical measurement{match.items.length===1?'':'s'}. Full {translation} verse text will be supplied by the Bible-text layer.</p>}</article>
-     <section className="passage-measures"><h2>Measurements in this Passage ({match.items.length})</h2>{match.items.map((item,index)=>{const m=measures.find(x=>x.id===item.measureId); if(!m)return null; const pair=item.quantity==null?displayPair(m):{US:convertMeasure(m,item.quantity,'US').text,Metric:convertMeasure(m,item.quantity,'Metric').text}; return <button className="passage-measure-row" key={item.measureId+'-'+index} onClick={()=>onOpenMeasure(m)}><MeasureGlyph m={m}/><div><strong>{item.label||m.name}</strong><span>{item.usage||m.category}</span></div><em>{item.note||`${pair.US} · ${pair.Metric}`}</em><ChevronRight size={17}/></button>})}</section>
+     <article className="passage-card"><h2>{match.reference}</h2>{study?<><p>{study.context}</p><h3>Why it matters</h3><p>{study.significance}</p><small>Study summary · not a verbatim Bible translation</small></>:<p>This reference is indexed to {match.items.length} biblical measurement{match.items.length===1?'':'s'}. Full {translation} verse text is not yet available.</p>}</article>
+     <section className="passage-measures"><h2>Measurements in this Passage ({match.items.length})</h2>{match.items.map((item,index)=>{const m=measures.find(x=>x.id===item.measureId); if(!m)return null; const pair=item.quantity==null?displayPair(m):{US:convertMeasure(m,item.quantity,'US').text,Metric:convertMeasure(m,item.quantity,'Metric').text}; return <button className="passage-measure-row" key={item.measureId+'-'+index} onClick={()=>onConvert&&item.quantity!=null&&(item.usage==='payment'||!['contextual','disputed'].includes(m.treatment))?onConvert(m,item,match.reference):onOpenMeasure(m)}><MeasureGlyph m={m}/><div><strong>{item.label||m.name}</strong><span>{item.usage||m.category}</span></div><em>{item.note||`${pair.US} · ${pair.Metric}`}</em><ChevronRight size={17}/></button>})}</section>
      <div className="scripture-visual"><Placeholder name={match.reference}/></div>
-   </> : <div className="empty compact scripture-empty"><BookOpen size={26}/><h2>No indexed measurement found</h2><p>Try a reference such as Genesis 6:15, Exodus 16:36, Acts 27:28, Matthew 5:41, or John 2:6.</p></div>}
+   </> : <div className="empty compact scripture-empty"><BookOpen size={26}/><h2>No indexed measurement found</h2><p>Try a reference such as Genesis 6:15, Exodus 16:36, Acts 27:28, Matthew 5:41, John 2:6, or Mark 12:42.</p></div>}
  </section>
 }
 function Saved({saved,history,onOpen,onSave}) {
@@ -193,10 +197,10 @@ function Saved({saved,history,onOpen,onSave}) {
    <header className="mockup-heading with-action"><div><h1>Saved Items</h1><p>Keep useful measurements close at hand.</p></div><ViewToggle view={layout} setView={setLayout}/></header>
    <div className="saved-tabs"><button className={tab==='favorites'?'active':''} onClick={()=>setTab('favorites')}>Favorites</button><button className={tab==='history'?'active':''} onClick={()=>setTab('history')}>History</button></div>
    {tab==='favorites' ? (items.length
-     ? <div className={'saved-list '+layout}>{items.map(m=><article className="saved-row" key={m.id} onClick={()=>onOpen(m)}><MeasureGlyph m={m}/><div><strong>{m.name}</strong><span>{m.category}</span></div><div className="saved-value"><strong>{displayPair(m).US}</strong><span>{displayPair(m).Metric}</span></div><button onClick={e=>{e.stopPropagation();onSave(m.id)}} aria-label="Remove saved item"><Bookmark size={17} fill="currentColor"/></button><ChevronRight size={16}/></article>)}</div>
+     ? <div className={'saved-list '+layout}>{items.map(m=><article className="saved-row" key={m.id} onClick={()=>onOpen(m)}><MeasureGlyph m={m}/><div><strong>{m.name}</strong><span>{m.category}</span></div><div className="saved-value"><strong>{displayPair(m).US}</strong>{displayPair(m).US!==displayPair(m).Metric&&<span>{displayPair(m).Metric}</span>}</div><button onClick={e=>{e.stopPropagation();onSave(m.id)}} aria-label="Remove saved item"><Bookmark size={17} fill="currentColor"/></button><ChevronRight size={16}/></article>)}</div>
      : <div className="empty compact"><Bookmark size={26}/><h2>Nothing saved yet</h2><p>Bookmark a measure to keep it here.</p></div>)
      : (history.length
-       ? <div className="saved-list list">{history.map(id=>{const m=measures.find(x=>x.id===id); if(!m)return null; return <article className="saved-row" key={id} onClick={()=>onOpen(m)}><MeasureGlyph m={m}/><div><strong>{m.name}</strong><span>{m.category}</span></div><div className="saved-value"><strong>{displayPair(m).US}</strong><span>{displayPair(m).Metric}</span></div><ChevronRight size={16}/></article>})}</div>
+       ? <div className="saved-list list">{history.map(id=>{const m=measures.find(x=>x.id===id); if(!m)return null; return <article className="saved-row" key={id} onClick={()=>onOpen(m)}><MeasureGlyph m={m}/><div><strong>{m.name}</strong><span>{m.category}</span></div><div className="saved-value"><strong>{displayPair(m).US}</strong>{displayPair(m).US!==displayPair(m).Metric&&<span>{displayPair(m).Metric}</span>}</div><ChevronRight size={16}/></article>})}</div>
        : <div className="empty compact"><List size={26}/><h2>No recent history</h2><p>Recently viewed measurements will appear here.</p></div>)}
  </section>
 }

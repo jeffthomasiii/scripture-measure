@@ -1,6 +1,8 @@
 # Scripture Measure
 
-A responsive Progressive Web App for understanding biblical measurements in modern U.S. Imperial and metric units.
+Ancient Measures. Modern Understanding.
+
+A biblical measurement and study-context tool from [Just a Thought](https://justathoughtblog.org/), for translating ancient measures into familiar modern equivalents.
 
 ## Download the Android app (personal testing)
 
@@ -12,31 +14,48 @@ A responsive Progressive Web App for understanding biblical measurements in mode
 - `SHA256SUMS.txt` contains the SHA-256 digest for the installer.
 - The [Android development branch](https://github.com/jeffthomasiii/scripture-measure/tree/feature/native-mobile) is the source of the testing builds. Its successful APK workflow publishes a new versioned testing prerelease and a direct download link in the workflow summary. Releases remain available independently of the temporary Actions artifacts.
 
-## Architecture
+## Android testing edition: v0.6.1
 
-- **Canonical measurement layer:** original Hebrew/Aramaic/Greek concept → measure record.
-- **Translation layer:** BSB, WEB, KJV, and ASV are display renderings rather than the source of measurement identity.
-- **Responsive UI:** wide desktop web layout; mobile web and installed PWA share the same mobile-first interface.
-- **Visuals:** development placeholders only until each illustration is intentionally designed and approved.
-- **Uncertainty:** defined relationships, approximations, estimated ranges, contextual expressions, and disputed measures are represented explicitly.
-- **Scope:** MVP exposes biblical measures only; the data model can later accept additional historical collections.
+- First-launch educational estimates acknowledgment followed by a five-step contextual walkthrough that moves through the live Convert, Measures, Scripture, Saved, and More interfaces. The rest of the app dims while the relevant control is spotlighted. The tour can be skipped and replayed from More → Getting started.
+- More → Report an issue or correction: prepare a measurement, historical source or bug report, copy the report, and voluntarily submit it via the [Just a Thought contact page](https://justathoughtblog.org/contact). Nothing is submitted automatically.
+- In-app privacy policy, personal-testing terms and release notes. See [Privacy policy](docs/PRIVACY.md) and [Testing terms](docs/TERMS.md). These are testing drafts, not legally reviewed. Publish and review the policies separately before app-store distribution.
+- Corrected light, dark and system appearance: theme-aware dropdowns with fixed chevrons, consistent control contrast, a transparent light-on-dark Scripture Measure logo, labeled measure filters, and unduplicated payment descriptions. Theme regression checks run before packaging.
+- Modern Utility interface with Scripture Measure branding and five tabs: Convert, Measures, Scripture, Saved, More.
+- Context-aware weight and payment selections, including Hebrew/Greek monetary standards and the denarius and lepton.
+- Redesigned value-first Payment result: automatic dollar estimate, historical significance, physical/labor equivalent and collapsible calculation sources; no price-entry controls.
+- Automatic precious-metal estimates with timestamped online quotes, cached quotes, and clearly dated offline benchmarks.
+- Automatic wage comparisons where supported, practical comparisons, and passage-specific historical and scriptural significance.
+- Distinguishes material value from purchasing power; uncertain historical values remain explicit.
+- Locally saved study preferences and favorites; device-level acceptance and offline testing remain in progress.
 
-## Local development
+## Development
 
 ```bash
 npm install
 npm run dev
-```
-
-Production build:
-
-```bash
+node tests/context.test.mjs
+node tests/payment-summary.test.mjs
+node tests/theme.test.mjs
+node tests/onboarding.test.mjs
+# Native-only render tests also run in Android CI after Capacitor dependencies are installed.
 npm run build
 npm run preview
 ```
 
-Vite is configured for the GitHub Pages repository path `/scripture-measure/`.
+Vite is configured for the GitHub Pages repository path `/scripture-measure/`. The native Android test build uses Capacitor, with a separate mobile shell and Android SDK 36.
 
-## Current build
+## Android release process
 
-The initial application branch contains the complete frozen MVP measurement catalog, responsive Converter, Measures library/detail views, Scripture concept demonstration, Saved measures, Settings, local preferences, and PWA shell.
+1. Set `ANDROID_VERSION` and `ANDROID_VERSION_CODE` in `.github/workflows/android-personal.yml` when intentionally incrementing the app version; update this README's testing-edition notes.
+2. Push to `feature/native-mobile` or use the Android personal APK workflow's manual trigger on that branch.
+3. The workflow runs context/payment, theme and onboarding regression checks, bundles the web assets, creates the Android project, builds the debug APK, verifies the new UI is packaged, and uploads an Actions artifact.
+4. Only after a successful build, a separate publish job creates an Android prerelease with the APK and SHA-256 checksum, using a tag containing the version, run number and attempt. No existing release is overwritten.
+5. Use the permanent Releases link above for each subsequent installer. The workflow summary also contains the exact APK asset link.
+
+## Architecture and scope
+
+- Canonical measure records distinguish the underlying Hebrew/Aramaic/Greek concepts from display translations.
+- The biblical measurement catalog, contextual estimates, and historical summaries are bundled locally.
+- BSB, WEB, KJV and ASV are display preferences. Full Bible-text coverage is not yet implemented.
+- The Android app is a personal testing edition. The desktop web interface and iOS builds are not yet synchronized to the Android testing release.
+- No claim of exact modern purchasing power is made when the historical evidence is insufficient.
