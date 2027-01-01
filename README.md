@@ -4,9 +4,13 @@ Ancient Measures. Modern Understanding.
 
 A biblical measurement and study-context tool from [Just a Thought](https://justathoughtblog.org/), for translating ancient measures into familiar modern equivalents.
 
-## Download the Android app (personal testing)
+## Android beta — current build: v0.6.1 (25.1)
 
-**[Download from GitHub Releases](https://github.com/jeffthomasiii/scripture-measure/releases)** — open the newest Android testing prerelease, expand **Assets**, and download `Scripture-Measure-vX.Y.Z.apk`. The APK is a direct installer; no ZIP extraction is required.
+**[Download Scripture Measure Android beta APK](https://github.com/jeffthomasiii/scripture-measure/releases/download/android-v0.6.1-build-25-1/Scripture-Measure-v0.6.1.apk)**
+
+**[View the current beta release and checksum](https://github.com/jeffthomasiii/scripture-measure/releases/tag/android-v0.6.1-build-25-1)** · [All releases](https://github.com/jeffthomasiii/scripture-measure/releases)
+
+This is the current Android beta installer (version 0.6.1, build 25.1). It is published as a GitHub **prerelease**, not a Google Play Store release. Download the APK directly from its release page under **Assets**; no ZIP extraction is required.
 
 - Testing builds are separate from the public web application and are not Play Store releases.
 - Allow installation from the download source only if Android prompts you. Open the downloaded APK to install or update.
